@@ -1,0 +1,17 @@
+minimumReleaseAge: 0
+
+onlyBuiltDependencies:
+  - prisma
+  - "@prisma/client"
+  - "@prisma/engines"
+  - esbuild
+  - sharp
+  - better-sqlite3
+
+allowBuilds:
+  prisma: true
+  "@prisma/client": true
+  "@prisma/engines": true
+  esbuild: true
+  sharp: true
+  better-sqlite3: true
