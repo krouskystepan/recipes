@@ -1,0 +1,181 @@
+import { prisma } from "@/lib/db";
+import { slugify } from "@/lib/utils";
+import type { RecipeImport } from "@/lib/recipe-schema";
+import type { Prisma } from "@prisma/client";
+
+export const recipeInclude = {
+  ingredients: { orderBy: { sortOrder: "asc" as const } },
+  steps: { orderBy: { sortOrder: "asc" as const } },
+  tags: { include: { tag: true } },
+  createdBy: { select: { id: true, name: true } },
+  updatedBy: { select: { id: true, name: true } },
+} satisfies Prisma.RecipeInclude;
+
+export type RecipeFull = Prisma.RecipeGetPayload<{ include: typeof recipeInclude }>;
+
+async function ensureTags(names: string[]) {
+  const tags = [];
+  for (const name of names) {
+    const trimmed = name.trim();
+    if (!trimmed) continue;
+    const slug = slugify(trimmed) || trimmed.toLowerCase();
+    const tag = await prisma.tag.upsert({
+      where: { slug },
+      create: { name: trimmed, slug },
+      update: { name: trimmed },
+    });
+    tags.push(tag);
+  }
+  return tags;
+}
+
+/** Remove tags that are no longer attached to any recipe. */
+export async function pruneUnusedTags() {
+  await prisma.tag.deleteMany({
+    where: { recipes: { none: {} } },
+  });
+}
+
+export async function listUsedTags() {
+  return prisma.tag.findMany({
+    where: { recipes: { some: {} } },
+    orderBy: { name: "asc" },
+  });
+}
+
+export async function createRecipeFromImport(
+  data: RecipeImport,
+  userId: string,
+) {
+  const tags = await ensureTags(data.tags ?? []);
+
+  const recipe = await prisma.recipe.create({
+    data: {
+      title: data.title.trim(),
+      basePortions: data.basePortions ?? 1,
+      portionLabel: data.portionLabel || "porcí",
+      notes: data.notes ?? "",
+      createdById: userId,
+      updatedById: userId,
+      ingredients: {
+        create: (data.ingredients ?? []).map((ing, i) => ({
+          sortOrder: i,
+          amount: ing.amount ?? null,
+          unit: ing.unit ?? null,
+          name: ing.name.trim(),
+          scalable: ing.scalable ?? ing.amount != null,
+        })),
+      },
+      steps: {
+        create: (data.steps ?? [])
+          .filter((s) => s.trim())
+          .map((text, i) => ({
+            sortOrder: i,
+            text: text.trim(),
+          })),
+      },
+      tags: {
+        create: tags.map((t) => ({ tagId: t.id })),
+      },
+    },
+    include: recipeInclude,
+  });
+
+  await pruneUnusedTags();
+  return recipe;
+}
+
+export function recipeToExport(recipe: RecipeFull) {
+  return {
+    title: recipe.title,
+    basePortions: recipe.basePortions,
+    portionLabel: recipe.portionLabel,
+    tags: recipe.tags.map((t) => t.tag.name),
+    ingredients: recipe.ingredients.map((ing) => ({
+      amount: ing.amount,
+      unit: ing.unit,
+      name: ing.name,
+      scalable: ing.scalable,
+    })),
+    steps: recipe.steps.map((s) => s.text),
+    notes: recipe.notes,
+  };
+}
+
+export async function listRecipes(opts: {
+  q?: string;
+  tagSlugs?: string[];
+  favoritesOnly?: boolean;
+  userId: string;
+}) {
+  const where: Prisma.RecipeWhereInput = {};
+
+  if (opts.q?.trim()) {
+    const q = opts.q.trim();
+    where.OR = [
+      { title: { contains: q } },
+      { ingredients: { some: { name: { contains: q } } } },
+      { notes: { contains: q } },
+    ];
+  }
+
+  if (opts.tagSlugs?.length) {
+    where.AND = opts.tagSlugs.map((slug) => ({
+      tags: { some: { tag: { slug } } },
+    }));
+  }
+
+  if (opts.favoritesOnly) {
+    where.favorites = { some: { userId: opts.userId } };
+  }
+
+  const recipes = await prisma.recipe.findMany({
+    where,
+    include: {
+      tags: { include: { tag: true } },
+      ingredients: {
+        select: { name: true, amount: true, unit: true, scalable: true },
+        orderBy: { sortOrder: "asc" },
+      },
+      favorites: {
+        where: { userId: opts.userId },
+        select: { userId: true },
+      },
+      createdBy: { select: { name: true } },
+    },
+    orderBy: { updatedAt: "desc" },
+  });
+
+  return recipes.map((r) => ({
+    ...r,
+    isFavorite: r.favorites.length > 0,
+    favorites: undefined,
+  }));
+}
+
+export async function getRecentVisits(userId: string, limit = 3) {
+  return prisma.recipeVisit.findMany({
+    where: { userId },
+    orderBy: { visitedAt: "desc" },
+    take: limit,
+    include: {
+      recipe: {
+        select: {
+          id: true,
+          title: true,
+          photoPath: true,
+        },
+      },
+    },
+  });
+}
+
+export async function recordVisit(userId: string, recipeId: string) {
+  await prisma.recipeVisit.upsert({
+    where: {
+      userId_recipeId: { userId, recipeId },
+    },
+    create: { userId, recipeId },
+    update: { visitedAt: new Date() },
+  });
+}
