@@ -25,7 +25,7 @@ export const recipeImportArraySchema = z.union([
 export type RecipeImport = z.infer<typeof recipeImportSchema>;
 export type IngredientImport = z.infer<typeof ingredientSchema>;
 
-export const CHATGPT_PROMPT = `Převádím recepty do JSON pro rodinnou aplikaci. Vrať POUZE platný JSON (bez markdownu) podle tohoto schématu:
+export const CHATGPT_PROMPT = `Převádím recepty do JSON pro aplikaci. Vrať POUZE platný JSON (bez markdownu) podle tohoto schématu:
 
 {
   "title": "název receptu",

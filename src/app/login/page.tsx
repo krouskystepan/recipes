@@ -41,7 +41,7 @@ export default async function LoginPage({
       <div className="rounded-2xl border border-border bg-card p-8 shadow-sm">
         <h1 className="font-display text-3xl text-foreground">Recepty</h1>
         <p className="mt-2 text-muted-foreground">
-          Přihlášení pro rodinu a přátele
+          Přihlášení pro přátele
         </p>
 
         {params.error ? (

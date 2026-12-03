@@ -1,6 +1,6 @@
 # Recepty
 
-Rodinná webová aplikace na recepty (čeština). Next.js + SQLite + Auth.js, běží na vlastním VPS.
+Webová aplikace na recepty (čeština). Next.js + SQLite + Auth.js, běží na vlastním VPS.
 
 ## Funkce
 
