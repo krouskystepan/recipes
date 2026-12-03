@@ -1,26 +1,272 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f6f4f1;
+  --foreground: #1c1917;
+  --card: #ffffff;
+  --muted: #ebe7e1;
+  --muted-foreground: #6b645c;
+  --border: #d6d0c8;
+  --primary: #9a4f2c;
+  --primary-foreground: #fff8f3;
+  --secondary: #ebe7e1;
+  --secondary-foreground: #2a241f;
+  --destructive: #b42318;
+  --ring: #9a4f2c;
+  --accent-warm: #c47a3a;
+  --favorite: #c62828;
+  --accent-berry: #8f3d5c;
+  --accent-sky: #2d6f93;
+  --accent-herb: #457a38;
+  --accent-citrus: #9a740f;
+}
+
+.dark {
+  --background: #121110;
+  --foreground: #f3efe9;
+  --card: #1c1a18;
+  --muted: #2a2623;
+  --muted-foreground: #a39b92;
+  --border: #3a342e;
+  --primary: #e09a6c;
+  --primary-foreground: #1a120c;
+  --secondary: #2a2623;
+  --secondary-foreground: #f3efe9;
+  --destructive: #f07167;
+  --ring: #e09a6c;
+  --accent-warm: #e0a06a;
+  --favorite: #f07167;
+  --accent-berry: #d4a0b4;
+  --accent-sky: #8ebfd4;
+  --accent-herb: #9bc48a;
+  --accent-citrus: #d4bc6a;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-destructive: var(--destructive);
+  --color-ring: var(--ring);
+  --color-accent-warm: var(--accent-warm);
+  --color-favorite: var(--favorite);
+  --color-accent-berry: var(--accent-berry);
+  --color-accent-sky: var(--accent-sky);
+  --color-accent-herb: var(--accent-herb);
+  --color-accent-citrus: var(--accent-citrus);
+  --font-sans: var(--font-body);
+  --font-display: var(--font-display);
 }
 
+html {
+  background-color: #f6f4f1;
+  min-height: 100%;
+}
+
+/* Before JS: match system preference so dark users don't flash cream/white */
 @media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  html:not(.light) {
+    background-color: #121110;
+    color-scheme: dark;
   }
 }
 
+html.dark {
+  background-color: #121110;
+  color-scheme: dark;
+}
+
+html.light {
+  background-color: #f6f4f1;
+  color-scheme: light;
+}
+
+html,
 body {
-  background: var(--background);
+  background-color: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  min-height: 100%;
+}
+
+body {
+  font-family: var(--font-body), system-ui, sans-serif;
+  min-height: 100vh;
+}
+
+.font-display {
+  font-family: var(--font-display), "Times New Roman", serif;
+  font-optical-sizing: auto;
+  letter-spacing: -0.015em;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    background: white !important;
+    color: #111 !important;
+    min-height: 0 !important;
+    height: auto !important;
+  }
+
+  header,
+  .no-print,
+  [data-sonner-toaster],
+  .site-chrome,
+  .recipe-print-tags,
+  .recipe-print-footer {
+    display: none !important;
+  }
+
+  main {
+    max-width: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .recipe-print {
+    display: block !important;
+    font-size: 11pt;
+    line-height: 1.4;
+    color: #111 !important;
+  }
+
+  .recipe-print,
+  .recipe-print * {
+    color: #111 !important;
+  }
+
+  .recipe-print a {
+    text-decoration: none;
+    color: inherit !important;
+  }
+
+  .recipe-print > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 0.85rem !important;
+  }
+
+  .recipe-print-photo {
+    display: block !important;
+    margin: 0 0 0.75rem !important;
+    overflow: hidden;
+    border-radius: 0 !important;
+    max-height: 48mm;
+  }
+
+  .recipe-print-photo img {
+    display: block;
+    width: 100%;
+    height: 48mm;
+    max-height: 48mm;
+    object-fit: cover;
+  }
+
+  .recipe-print-meta {
+    margin: 0 !important;
+  }
+
+  .recipe-print-meta > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 0.25rem !important;
+  }
+
+  .recipe-print h1 {
+    font-size: 22pt !important;
+    line-height: 1.15 !important;
+    margin: 0 !important;
+  }
+
+  .recipe-print h2 {
+    font-size: 13pt !important;
+    margin: 0 0 0.45rem !important;
+    padding-bottom: 0.2rem;
+    border-bottom: 1px solid #ccc;
+  }
+
+  /* Single column: suroviny, then postup — no side-by-side gap */
+  .recipe-print-body {
+    display: block !important;
+    margin: 0 !important;
+  }
+
+  .recipe-print-body > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 0.9rem !important;
+  }
+
+  .recipe-print .space-y-2 > :not([hidden]) ~ :not([hidden]),
+  .recipe-print .space-y-3 > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 0.3rem !important;
+  }
+
+  .recipe-print ul {
+    margin: 0 !important;
+  }
+
+  .recipe-print ul li {
+    padding-top: 0.22rem !important;
+    padding-bottom: 0.22rem !important;
+    font-size: 10.5pt !important;
+    border-color: #ddd !important;
+  }
+
+  .recipe-print ul li span:first-child {
+    min-width: 5.5rem !important;
+    font-weight: 600 !important;
+  }
+
+  .recipe-print ol {
+    margin: 0 !important;
+  }
+
+  .recipe-print ol.space-y-3 > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 0.45rem !important;
+  }
+
+  .recipe-print ol li {
+    gap: 0.55rem !important;
+    break-inside: avoid;
+  }
+
+  .recipe-print ol li span:first-child {
+    display: inline-grid !important;
+    place-items: center !important;
+    height: 1.35rem !important;
+    width: 1.35rem !important;
+    padding: 0 !important;
+    font-size: 9pt !important;
+    line-height: 1 !important;
+    border: 1px solid #111 !important;
+    background: transparent !important;
+  }
+
+  .recipe-print ol li p {
+    padding-top: 0.1rem !important;
+    line-height: 1.4 !important;
+    font-size: 10.5pt !important;
+  }
+
+  .recipe-print-notes {
+    padding: 0.6rem 0.75rem !important;
+    border-radius: 0.25rem !important;
+    border: 1px solid #bbb !important;
+    background: transparent !important;
+  }
+
+  .recipe-print-notes p {
+    margin-top: 0.3rem !important;
+    font-size: 10pt !important;
+    white-space: pre-wrap;
+  }
 }
