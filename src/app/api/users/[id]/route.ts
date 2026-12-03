@@ -1,0 +1,99 @@
+import { NextResponse } from "next/server";
+import bcrypt from "bcryptjs";
+import { auth } from "@/lib/auth";
+import { prisma } from "@/lib/db";
+
+type Params = { params: Promise<{ id: string }> };
+
+function normalizeUsername(value: string) {
+  return value.trim().toLowerCase();
+}
+
+export async function PATCH(req: Request, { params }: Params) {
+  const session = await auth();
+  if (!session?.user || session.user.role !== "ADMIN") {
+    return NextResponse.json({ error: "Zakázáno" }, { status: 403 });
+  }
+
+  const { id } = await params;
+  const body = await req.json();
+  const data: {
+    name?: string;
+    username?: string;
+    role?: "USER" | "ADMIN";
+    active?: boolean;
+    passwordHash?: string;
+  } = {};
+
+  if (typeof body.name === "string" && body.name.trim()) {
+    data.name = body.name.trim();
+  }
+
+  if (typeof body.username === "string") {
+    const username = normalizeUsername(body.username);
+    if (!username) {
+      return NextResponse.json(
+        { error: "Uživatelské jméno nesmí být prázdné." },
+        { status: 400 },
+      );
+    }
+    if (!/^[a-z0-9._-]{2,32}$/.test(username)) {
+      return NextResponse.json(
+        {
+          error:
+            "Uživatelské jméno: 2–32 znaků, jen a–z, čísla, tečka, _ nebo -.",
+        },
+        { status: 400 },
+      );
+    }
+    const taken = await prisma.user.findFirst({
+      where: { username, NOT: { id } },
+      select: { id: true },
+    });
+    if (taken) {
+      return NextResponse.json(
+        { error: "Uživatelské jméno už existuje." },
+        { status: 400 },
+      );
+    }
+    data.username = username;
+  }
+
+  if (body.role === "USER" || body.role === "ADMIN") {
+    data.role = body.role;
+  }
+  if (typeof body.active === "boolean") {
+    data.active = body.active;
+  }
+  if (typeof body.password === "string" && body.password.length >= 6) {
+    data.passwordHash = await bcrypt.hash(body.password, 12);
+  }
+
+  if (Object.keys(data).length === 0) {
+    return NextResponse.json({ error: "Nic ke změně." }, { status: 400 });
+  }
+
+  if (id === session.user.id && data.active === false) {
+    return NextResponse.json(
+      { error: "Nemůžeš deaktivovat sám sebe." },
+      { status: 400 },
+    );
+  }
+
+  try {
+    const user = await prisma.user.update({
+      where: { id },
+      data,
+      select: {
+        id: true,
+        username: true,
+        name: true,
+        role: true,
+        active: true,
+      },
+    });
+    return NextResponse.json(user);
+  } catch {
+    return NextResponse.json({ error: "Uživatel nenalezen." }, { status: 404 });
+  }
+}
