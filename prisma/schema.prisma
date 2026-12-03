@@ -1,0 +1,104 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+model User {
+  id             String         @id @default(cuid())
+  username       String         @unique
+  name           String
+  passwordHash   String
+  role           Role           @default(USER)
+  active         Boolean        @default(true)
+  /** Persisted shopping list: { sources, checkedKeys } */
+  shoppingList   Json?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  recipesCreated Recipe[]       @relation("CreatedBy")
+  recipesUpdated Recipe[]       @relation("UpdatedBy")
+  favorites      Favorite[]
+  visits         RecipeVisit[]
+}
+
+model Recipe {
+  id            String       @id @default(cuid())
+  title         String
+  basePortions  Float        @default(1)
+  portionLabel  String       @default("porcí")
+  notes         String       @default("")
+  photoPath     String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  createdById   String
+  updatedById   String
+  createdBy     User         @relation("CreatedBy", fields: [createdById], references: [id])
+  updatedBy     User         @relation("UpdatedBy", fields: [updatedById], references: [id])
+  ingredients   Ingredient[]
+  steps         Step[]
+  tags          RecipeTag[]
+  favorites     Favorite[]
+  visits        RecipeVisit[]
+}
+
+model Ingredient {
+  id        String  @id @default(cuid())
+  recipeId  String
+  recipe    Recipe  @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  sortOrder Int
+  amount    Float?
+  unit      String?
+  name      String
+  scalable  Boolean @default(true)
+}
+
+model Step {
+  id        String @id @default(cuid())
+  recipeId  String
+  recipe    Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  sortOrder Int
+  text      String
+}
+
+model Tag {
+  id      String      @id @default(cuid())
+  name    String      @unique
+  slug    String      @unique
+  recipes RecipeTag[]
+}
+
+model RecipeTag {
+  recipeId String
+  tagId    String
+  recipe   Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  tag      Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([recipeId, tagId])
+}
+
+model Favorite {
+  userId    String
+  recipeId  String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recipe    Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+
+  @@id([userId, recipeId])
+}
+
+model RecipeVisit {
+  userId    String
+  recipeId  String
+  visitedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recipe    Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+
+  @@id([userId, recipeId])
+}
