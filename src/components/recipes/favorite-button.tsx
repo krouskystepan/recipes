@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Heart } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,7 @@ export function FavoriteButton({
   recipeId: string;
   initial: boolean;
 }) {
+  const router = useRouter();
   const [isFavorite, setIsFavorite] = useState(initial);
   const [pending, setPending] = useState(false);
 
@@ -28,6 +30,7 @@ export function FavoriteButton({
       });
       if (!res.ok) throw new Error();
       setIsFavorite(!isFavorite);
+      router.refresh();
     } catch {
       toast.error("Nepodařilo se změnit oblíbené.");
     } finally {

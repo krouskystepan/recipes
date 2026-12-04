@@ -3,6 +3,8 @@ import { auth } from "@/lib/auth";
 import { getRecentVisits, listRecipes, listUsedTags, pruneUnusedTags } from "@/lib/recipes";
 import { HomeClient } from "@/components/recipes/home-client";
 
+export const dynamic = "force-dynamic";
+
 export default async function HomePage() {
   const session = await auth();
   if (!session?.user) redirect("/login");

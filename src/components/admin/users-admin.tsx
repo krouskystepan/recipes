@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Copy, Eye, EyeOff, Pencil, RefreshCw } from "lucide-react";
+import { Copy, Eye, EyeOff, Pencil, RefreshCw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -145,6 +145,23 @@ export function UsersAdmin({ initial }: { initial: UserRow[] }) {
     setUsers((list) => list.map((u) => (u.id === id ? { ...u, ...data } : u)));
     toast.success("Uloženo.");
     return true;
+  }
+
+  async function removeUser(user: UserRow) {
+    const ok = window.confirm(
+      `Opravdu trvale smazat uživatele „${user.name}“ (${user.username})?\n\nRecepty zůstanou, oblíbené a návštěvy tohoto uživatele se smažou.`,
+    );
+    if (!ok) return;
+
+    const res = await fetch(`/api/users/${user.id}`, { method: "DELETE" });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      toast.error(data.error || "Smazání selhalo");
+      return;
+    }
+    setUsers((list) => list.filter((u) => u.id !== user.id));
+    if (editingId === user.id) cancelEdit();
+    toast.success("Uživatel smazán.");
   }
 
   function startEdit(user: UserRow) {
@@ -291,81 +308,79 @@ export function UsersAdmin({ initial }: { initial: UserRow[] }) {
         <Button type="submit">Přidat</Button>
       </form>
 
-      <div className="overflow-x-auto rounded-xl border border-border bg-card">
-        <table className="w-full table-fixed text-left text-sm">
-          <colgroup>
-            <col className="w-[18%]" />
-            <col className="w-[16%]" />
-            <col className="w-[18%]" />
-            <col className="w-[12%]" />
-            <col className="w-[36%]" />
-          </colgroup>
-          <thead className="border-b border-border bg-muted/50">
-            <tr>
-              <th className="px-4 py-3.5 font-medium text-muted-foreground">
-                Jméno
-              </th>
-              <th className="px-4 py-3.5 font-medium text-muted-foreground">
-                Username
-              </th>
-              <th className="px-4 py-3.5 font-medium text-muted-foreground">
-                Role
-              </th>
-              <th className="px-4 py-3.5 font-medium text-muted-foreground">
-                Stav
-              </th>
-              <th className="px-4 py-3.5 font-medium text-muted-foreground">
-                Akce
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {users.map((u) => {
-              const editing = editingId === u.id;
-              return (
-                <tr key={u.id} className="border-b border-border/70 last:border-0">
-                  <td className="px-4 py-3.5 align-middle">
-                    {editing ? (
+      <ul className="space-y-3">
+        {users.map((u) => {
+          const editing = editingId === u.id;
+          return (
+            <li
+              key={u.id}
+              className="rounded-xl border border-border bg-card p-4 shadow-sm"
+            >
+              {editing ? (
+                <div className="space-y-3">
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="flex flex-col gap-1.5">
+                      <Label htmlFor={`edit-name-${u.id}`}>Jméno</Label>
                       <Input
+                        id={`edit-name-${u.id}`}
                         value={editName}
                         onChange={(e) => setEditName(e.target.value)}
-                        className="h-9 w-full font-medium"
-                        aria-label="Zobrazované jméno"
+                        className="h-9 font-medium"
                         autoComplete="off"
                       />
-                    ) : (
-                      <span className="font-medium">{u.name}</span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3.5 align-middle">
-                    {editing ? (
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <Label htmlFor={`edit-username-${u.id}`}>Username</Label>
                       <Input
+                        id={`edit-username-${u.id}`}
                         value={editUsername}
                         onChange={(e) => setEditUsername(e.target.value)}
-                        className="h-9 w-full font-mono"
+                        className="h-9 font-mono"
                         autoCapitalize="none"
                         spellCheck={false}
-                        aria-label="Uživatelské jméno"
                         autoComplete="off"
                       />
-                    ) : (
-                      <span className="font-mono text-muted-foreground">
-                        {u.username}
-                      </span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3.5 align-middle">
-                    {editing ? (
-                      <Select
-                        value={editRole}
-                        onChange={(next) => setEditRole(next as Role)}
-                        options={[
-                          { value: "USER", label: "Uživatel" },
-                          { value: "ADMIN", label: "Admin" },
-                        ]}
-                        className="min-w-32"
-                      />
-                    ) : (
+                    </div>
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label>Role</Label>
+                    <Select
+                      value={editRole}
+                      onChange={(next) => setEditRole(next as Role)}
+                      options={[
+                        { value: "USER", label: "Uživatel" },
+                        { value: "ADMIN", label: "Admin" },
+                      ]}
+                      className="max-w-xs"
+                    />
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={editSaving}
+                      onClick={() => void saveEdit(u)}
+                    >
+                      {editSaving ? "Ukládám…" : "Uložit"}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      disabled={editSaving}
+                      onClick={cancelEdit}
+                    >
+                      Zrušit
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0 space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="truncate text-base font-medium text-foreground">
+                        {u.name}
+                      </p>
                       <span
                         className={cn(
                           "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium",
@@ -376,96 +391,83 @@ export function UsersAdmin({ initial }: { initial: UserRow[] }) {
                       >
                         {u.role === "ADMIN" ? "Admin" : "Uživatel"}
                       </span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3.5 align-middle">
-                    <span
-                      className={cn(
-                        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium",
-                        u.active
-                          ? "bg-accent-herb/15 text-accent-herb"
-                          : "bg-muted text-muted-foreground",
-                      )}
-                    >
                       <span
                         className={cn(
-                          "size-1.5 rounded-full",
-                          u.active ? "bg-accent-herb" : "bg-muted-foreground/50",
+                          "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium",
+                          u.active
+                            ? "bg-accent-herb/15 text-accent-herb"
+                            : "bg-muted text-muted-foreground",
                         )}
-                      />
-                      {u.active ? "Aktivní" : "Neaktivní"}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3.5 align-middle">
-                    <div className="flex flex-nowrap items-center gap-2">
-                      {editing ? (
-                        <>
-                          <Button
-                            type="button"
-                            size="sm"
-                            disabled={editSaving}
-                            onClick={() => void saveEdit(u)}
-                          >
-                            {editSaving ? "Ukládám…" : "Uložit"}
-                          </Button>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="ghost"
-                            disabled={editSaving}
-                            onClick={cancelEdit}
-                          >
-                            Zrušit
-                          </Button>
-                        </>
-                      ) : (
-                        <>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            onClick={() => startEdit(u)}
-                          >
-                            <Pencil className="size-3.5" />
-                            Upravit
-                          </Button>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            onClick={() =>
-                              void patchUser(u.id, { active: !u.active })
-                            }
-                          >
-                            {u.active ? "Deaktivovat" : "Aktivovat"}
-                          </Button>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => {
-                              const nextPassword = prompt(
-                                "Nové heslo (min. 6 znaků):",
-                              );
-                              if (nextPassword && nextPassword.length >= 6) {
-                                void patchUser(u.id, { password: nextPassword });
-                              } else if (nextPassword) {
-                                toast.error("Heslo musí mít aspoň 6 znaků.");
-                              }
-                            }}
-                          >
-                            Reset hesla
-                          </Button>
-                        </>
-                      )}
+                      >
+                        <span
+                          className={cn(
+                            "size-1.5 rounded-full",
+                            u.active
+                              ? "bg-accent-herb"
+                              : "bg-muted-foreground/50",
+                          )}
+                        />
+                        {u.active ? "Aktivní" : "Neaktivní"}
+                      </span>
                     </div>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+                    <p className="font-mono text-sm text-muted-foreground">
+                      {u.username}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2 sm:justify-end">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => startEdit(u)}
+                    >
+                      <Pencil className="size-3.5" />
+                      Upravit
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        void patchUser(u.id, { active: !u.active })
+                      }
+                    >
+                      {u.active ? "Deaktivovat" : "Aktivovat"}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => {
+                        const nextPassword = prompt(
+                          "Nové heslo (min. 6 znaků):",
+                        );
+                        if (nextPassword && nextPassword.length >= 6) {
+                          void patchUser(u.id, { password: nextPassword });
+                        } else if (nextPassword) {
+                          toast.error("Heslo musí mít aspoň 6 znaků.");
+                        }
+                      }}
+                    >
+                      Reset hesla
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                      onClick={() => void removeUser(u)}
+                    >
+                      <Trash2 className="size-3.5" />
+                      Smazat
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

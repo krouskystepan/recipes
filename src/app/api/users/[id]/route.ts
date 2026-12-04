@@ -97,3 +97,41 @@ export async function PATCH(req: Request, { params }: Params) {
     return NextResponse.json({ error: "Uživatel nenalezen." }, { status: 404 });
   }
 }
+
+export async function DELETE(_req: Request, { params }: Params) {
+  const session = await auth();
+  if (!session?.user || session.user.role !== "ADMIN") {
+    return NextResponse.json({ error: "Zakázáno" }, { status: 403 });
+  }
+
+  const { id } = await params;
+  if (id === session.user.id) {
+    return NextResponse.json(
+      { error: "Nemůžeš smazat sám sebe." },
+      { status: 400 },
+    );
+  }
+
+  const existing = await prisma.user.findUnique({
+    where: { id },
+    select: { id: true },
+  });
+  if (!existing) {
+    return NextResponse.json({ error: "Uživatel nenalezen." }, { status: 404 });
+  }
+
+  // Recipes require a creator/updater — hand them to the admin doing the delete.
+  await prisma.$transaction([
+    prisma.recipe.updateMany({
+      where: { createdById: id },
+      data: { createdById: session.user.id },
+    }),
+    prisma.recipe.updateMany({
+      where: { updatedById: id },
+      data: { updatedById: session.user.id },
+    }),
+    prisma.user.delete({ where: { id } }),
+  ]);
+
+  return NextResponse.json({ ok: true });
+}

@@ -2,7 +2,9 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { Search, Download, Heart } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import { Search, Download, Heart, X } from 'lucide-react'
+import { toast } from 'sonner'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { RecipePhoto } from '@/components/recipes/recipe-photo'
@@ -91,14 +93,23 @@ export function HomeClient({
   recent: Recent[]
   isAdmin?: boolean
 }) {
+  const router = useRouter()
   const [q, setQ] = useState('')
   const [selectedTags, setSelectedTags] = useState<string[]>([])
   const [favoritesOnly, setFavoritesOnly] = useState(false)
   const [recipes, setRecipes] = useState(initialRecipes)
+  const [recentItems, setRecentItems] = useState(recent)
   const [offline, setOffline] = useState(false)
+
+  // Soft-nav back from a recipe can reuse a stale RSC payload — refresh so
+  // favorites + "Naposledy" match the server after visiting a recipe.
+  useEffect(() => {
+    router.refresh()
+  }, [router])
 
   useEffect(() => {
     setRecipes(initialRecipes)
+    setRecentItems(recent)
     cacheRecipeList(
       initialRecipes.map((r) => ({
         id: r.id,
@@ -114,7 +125,7 @@ export function HomeClient({
     if (navigator.onLine) {
       fetch('/recepty/offline?id=_shell').catch(() => {})
     }
-  }, [initialRecipes])
+  }, [initialRecipes, recent])
 
   useEffect(() => {
     function syncOnline() {
@@ -148,6 +159,21 @@ export function HomeClient({
     }
   }, [initialRecipes])
 
+  async function removeRecent(recipeId: string) {
+    const prev = recentItems
+    setRecentItems((list) => list.filter((item) => item.recipe.id !== recipeId))
+    try {
+      const res = await fetch(`/api/recipes/${recipeId}/visit`, {
+        method: 'DELETE'
+      })
+      if (!res.ok) throw new Error()
+      router.refresh()
+    } catch {
+      setRecentItems(prev)
+      toast.error('Nepodařilo se odebrat z naposledy.')
+    }
+  }
+
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase()
     return recipes.filter((r) => {
@@ -174,29 +200,38 @@ export function HomeClient({
 
   return (
     <div className="space-y-8">
-      {recent.length > 0 && (
+      {recentItems.length > 0 && (
         <section>
           <h2 className="font-display text-lg text-foreground">Naposledy</h2>
           <div className="mt-3 grid grid-cols-3 gap-3">
-            {recent.map(({ recipe }) => (
-              <RecipeLink
-                key={recipe.id}
-                id={recipe.id}
-                offline={offline}
-                className="group block rounded-xl border border-border bg-card shadow-sm transition hover:border-primary/40 hover:shadow-md"
-              >
-                <div className="overflow-hidden rounded-[0.7rem]">
-                  <RecipePhoto
-                    title={recipe.title}
-                    photoPath={recipe.photoPath}
-                    className="aspect-square"
-                    initialsClassName="text-2xl"
-                  />
-                  <p className="truncate px-2 py-2 text-sm font-medium group-hover:text-primary">
-                    {recipe.title}
-                  </p>
-                </div>
-              </RecipeLink>
+            {recentItems.map(({ recipe }) => (
+              <div key={recipe.id} className="relative">
+                <RecipeLink
+                  id={recipe.id}
+                  offline={offline}
+                  className="group block rounded-xl border border-border bg-card shadow-sm transition hover:border-primary/40 hover:shadow-md"
+                >
+                  <div className="overflow-hidden rounded-[0.7rem]">
+                    <RecipePhoto
+                      title={recipe.title}
+                      photoPath={recipe.photoPath}
+                      className="aspect-square"
+                      initialsClassName="text-2xl"
+                    />
+                    <p className="truncate px-2 py-2 pr-8 text-sm font-medium group-hover:text-primary">
+                      {recipe.title}
+                    </p>
+                  </div>
+                </RecipeLink>
+                <button
+                  type="button"
+                  onClick={() => void removeRecent(recipe.id)}
+                  className="absolute top-1.5 right-1.5 z-10 inline-flex size-7 items-center justify-center rounded-full border border-border bg-card/95 text-muted-foreground shadow-sm transition hover:bg-muted hover:text-foreground"
+                  aria-label={`Odebrat ${recipe.title} z naposledy`}
+                >
+                  <X className="size-3.5" />
+                </button>
+              </div>
             ))}
           </div>
         </section>
