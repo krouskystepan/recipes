@@ -7,7 +7,6 @@ Webová aplikace na recepty (čeština). Next.js + SQLite + Auth.js, běží na 
 - Přihlášení (jen pozvaní uživatelé — admin je vytváří)
 - Recepty s porcemi (¼–4×), jednotkami, štítky, oblíbenými, naposledy otevřenými
 - Hledání podle názvu i surovin
-- Nákupní seznam (`/nakup`) — sloučení surovin z receptů, odškrtávání (uloženo u účtu)
 - Tisk receptu
 - Import JSON (ChatGPT prompt v UI) a export/záloha JSON
 - Volitelná fotka (max 10 MB → WebP)

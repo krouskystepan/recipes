@@ -40,9 +40,6 @@ export function SiteNav({ userName, isAdmin, signOutAction }: Props) {
     <div ref={rootRef} className="flex items-center gap-1 sm:gap-2">
       {/* Desktop / tablet links */}
       <nav className="hidden items-center gap-1 text-sm md:flex md:gap-2">
-        <Link href="/nakup" className={linkClass}>
-          Nákup
-        </Link>
         <Link href="/recepty/novy" className={linkClass}>
           Nový recept
         </Link>
@@ -64,9 +61,6 @@ export function SiteNav({ userName, isAdmin, signOutAction }: Props) {
 
       {/* Mobile: a few shortcuts + menu */}
       <nav className="flex items-center gap-0.5 text-sm md:hidden">
-        <Link href="/nakup" className={cn(linkClass, "px-2")}>
-          Nákup
-        </Link>
         <Link
           href="/recepty/novy"
           className={cn(linkClass, "px-2")}
