@@ -40,9 +40,7 @@ export default async function LoginPage({
     <div className="mx-auto mt-12 max-w-md">
       <div className="rounded-2xl border border-border bg-card p-8 shadow-sm">
         <h1 className="font-display text-3xl text-foreground">Recepty</h1>
-        <p className="mt-2 text-muted-foreground">
-          Přihlášení pro přátele
-        </p>
+        <p className="mt-2 text-muted-foreground">Přihlášení</p>
 
         {params.error ? (
           <p className="mt-4 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
