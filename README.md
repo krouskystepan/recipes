@@ -41,83 +41,48 @@ Výchozí admin (z `.env`):
 
 ## Nasazení na VPS
 
-### 1. Soubory a Node
+Architektura: uživatel `deploy`, app v `/var/www/apps/recipes`, env v `/var/www/envs/recipes.env`, deploy skript `/usr/local/bin/deploy/recipes.sh`, PM2 přes `ecosystem.config.cjs`, reverse proxy nginx + Certbot.
 
-```bash
-git clone <repo> /var/www/recepty
-cd /var/www/recepty
-cp .env.example .env   # uprav hodnoty
-corepack enable
-pnpm install --frozen-lockfile
-pnpm exec prisma migrate deploy
-pnpm db:seed
-pnpm build
-```
+| App | Port | Domain |
+|-----|------|--------|
+| recipes | 3003 | recipes.krouskystepan.com |
 
-Trvale ukládej:
+Trvale ukládej na disku (nesmí smazat deploy):
 
 - `data/` (SQLite)
 - `uploads/` (fotky)
 
-### 2. systemd
+Autodeploy: push na `main` → GitHub Actions SSH jako `deploy` → `/usr/local/bin/deploy/recipes.sh`.
 
-`/etc/systemd/system/recepty.service`:
+Secrets v GitHub (`Settings → Secrets → Actions`, environment `production`):
 
-```ini
-[Unit]
-Description=Recepty
-After=network.target
+- `SSH_HOST` — `46.202.155.29`
+- `SSH_PRIVATE_KEY` — privátní klíč s přístupem jako `deploy`
 
-[Service]
-Type=simple
-User=www-data
-WorkingDirectory=/var/www/recepty
-EnvironmentFile=/var/www/recepty/.env
-ExecStart=/usr/bin/pnpm start
-Restart=on-failure
-
-[Install]
-WantedBy=multi-user.target
-```
-
-```bash
-sudo systemctl enable --now recepty
-```
-
-### 3. nginx (TLS přes certbot)
+### nginx (před Certbotem)
 
 ```nginx
 server {
-  server_name recepty.example.com;
+  listen 80;
+  listen [::]:80;
+  server_name recipes.krouskystepan.com;
   client_max_body_size 12m;
 
   location / {
-    proxy_pass http://127.0.0.1:3000;
+    proxy_pass http://127.0.0.1:3003;
     proxy_http_version 1.1;
     proxy_set_header Host $host;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
   }
 }
 ```
 
-### Docker (volitelné)
-
-```dockerfile
-FROM node:22-bookworm-slim
-WORKDIR /app
-RUN apt-get update && apt-get install -y openssl && rm -rf /var/lib/apt/lists/*
-RUN corepack enable
-COPY package.json pnpm-lock.yaml ./
-RUN pnpm install --frozen-lockfile
-COPY . .
-RUN pnpm exec prisma generate && pnpm build
-ENV NODE_ENV=production
-EXPOSE 3000
-CMD ["sh", "-c", "pnpm exec prisma migrate deploy && pnpm db:seed && pnpm start"]
+```bash
+sudo certbot --nginx -d recipes.krouskystepan.com
 ```
-
-Volume mount: `./data:/app/data` a `./uploads:/app/uploads`.
 
 ## Zálohy
 

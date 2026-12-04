@@ -42,9 +42,9 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# app data
-/data/*.db
-/data/*.db-journal
-/uploads
-!/uploads/.gitkeep
+# app data (SQLite + uploads)
+*.db
+*.db-journal
+/data/
+/uploads/
 /src/generated/prisma

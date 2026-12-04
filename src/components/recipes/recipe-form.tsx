@@ -421,7 +421,7 @@ export function RecipeForm({
               <img
                 src={photoPreviewUrl}
                 alt="Náhled fotky"
-                className="max-h-56 w-full object-cover"
+                className="mx-auto max-h-72 w-auto max-w-full object-contain"
               />
               <div className="absolute inset-x-0 bottom-0 flex flex-wrap gap-2 bg-linear-to-t from-black/70 to-transparent p-3 pt-10">
                 <Button

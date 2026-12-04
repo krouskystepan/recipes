@@ -158,22 +158,6 @@ body {
     margin-top: 0.85rem !important;
   }
 
-  .recipe-print-photo {
-    display: block !important;
-    margin: 0 0 0.75rem !important;
-    overflow: hidden;
-    border-radius: 0 !important;
-    max-height: 48mm;
-  }
-
-  .recipe-print-photo img {
-    display: block;
-    width: 100%;
-    height: 48mm;
-    max-height: 48mm;
-    object-fit: cover;
-  }
-
   .recipe-print-meta {
     margin: 0 !important;
   }

@@ -13,12 +13,12 @@ export function RecipePhoto({
 }) {
   if (photoPath) {
     return (
-      <div className={cn("overflow-hidden bg-muted", className)}>
+      <div className={cn("relative overflow-hidden bg-muted", className)}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={`/api/uploads/${photoPath}`}
           alt=""
-          className="h-full w-full object-cover"
+          className="absolute inset-0 h-full w-full object-cover object-center"
         />
       </div>
     );

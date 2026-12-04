@@ -189,7 +189,7 @@ export function HomeClient({
                   <RecipePhoto
                     title={recipe.title}
                     photoPath={recipe.photoPath}
-                    className="aspect-4/3"
+                    className="aspect-square"
                     initialsClassName="text-2xl"
                   />
                   <p className="truncate px-2 py-2 text-sm font-medium group-hover:text-primary">

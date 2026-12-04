@@ -165,7 +165,7 @@ export function RecipeDetail({
       )}
 
       {recipe.photoPath ? (
-        <div className="recipe-print-photo -mx-4 overflow-hidden sm:mx-0 sm:rounded-2xl">
+        <div className="no-print -mx-4 overflow-hidden sm:mx-0 sm:rounded-2xl">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={`/api/uploads/${recipe.photoPath}`}
