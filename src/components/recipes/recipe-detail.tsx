@@ -18,6 +18,7 @@ type Props = {
   initialRecipe: RecipeDetailData | null;
   initialFavorite?: boolean;
   isAdmin?: boolean;
+  isLoggedIn?: boolean;
   /** When true, hide network-only actions (favorite, edit, delete, export). */
   offlineMode?: boolean;
 };
@@ -27,6 +28,7 @@ export function RecipeDetail({
   initialRecipe,
   initialFavorite = false,
   isAdmin = false,
+  isLoggedIn = false,
   offlineMode = false,
 }: Props) {
   const [recipe, setRecipe] = useState<RecipeDetailData | null>(initialRecipe);
@@ -197,7 +199,7 @@ export function RecipeDetail({
               <Printer className="h-4 w-4" />
               Tisk
             </Button>
-            {!readOnly && (
+            {!readOnly && isLoggedIn && (
               <>
                 <FavoriteButton recipeId={recipe.id} initial={initialFavorite} />
                 {isAdmin && (
@@ -214,6 +216,15 @@ export function RecipeDetail({
                 </Button>
                 {isAdmin && <DeleteRecipeButton recipeId={recipe.id} />}
               </>
+            )}
+            {!readOnly && !isLoggedIn && (
+              <Button asChild variant="outline" size="sm">
+                <Link
+                  href={`/login?callbackUrl=${encodeURIComponent(`/recepty/${recipe.id}`)}`}
+                >
+                  Přihlásit se
+                </Link>
+              </Button>
             )}
           </div>
         </div>

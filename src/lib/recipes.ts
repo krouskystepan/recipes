@@ -106,7 +106,7 @@ export async function listRecipes(opts: {
   q?: string;
   tagSlugs?: string[];
   favoritesOnly?: boolean;
-  userId: string;
+  userId?: string;
 }) {
   const where: Prisma.RecipeWhereInput = {};
 
@@ -125,7 +125,7 @@ export async function listRecipes(opts: {
     }));
   }
 
-  if (opts.favoritesOnly) {
+  if (opts.favoritesOnly && opts.userId) {
     where.favorites = { some: { userId: opts.userId } };
   }
 
@@ -137,10 +137,12 @@ export async function listRecipes(opts: {
         select: { name: true, amount: true, unit: true, scalable: true },
         orderBy: { sortOrder: "asc" },
       },
-      favorites: {
-        where: { userId: opts.userId },
-        select: { userId: true },
-      },
+      favorites: opts.userId
+        ? {
+            where: { userId: opts.userId },
+            select: { userId: true },
+          }
+        : false,
       createdBy: { select: { name: true } },
     },
     orderBy: { updatedAt: "desc" },
@@ -148,7 +150,9 @@ export async function listRecipes(opts: {
 
   return recipes.map((r) => ({
     ...r,
-    isFavorite: r.favorites.length > 0,
+    isFavorite: opts.userId
+      ? Array.isArray(r.favorites) && r.favorites.length > 0
+      : false,
     favorites: undefined,
   }));
 }

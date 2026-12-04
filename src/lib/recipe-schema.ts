@@ -25,13 +25,27 @@ export const recipeImportArraySchema = z.union([
 export type RecipeImport = z.infer<typeof recipeImportSchema>;
 export type IngredientImport = z.infer<typeof ingredientSchema>;
 
-export const CHATGPT_PROMPT = `Převádím recepty do JSON pro aplikaci. Vrať POUZE platný JSON (bez markdownu) podle tohoto schématu:
+export function buildChatGptPrompt(existingTags: string[] = []) {
+  const tags = existingTags.map((t) => t.trim()).filter(Boolean);
+  const tagsBlock =
+    tags.length > 0
+      ? `- tags = pole krátkých českých štítků
+- PŘEDNOSTNĚ použij štítky z tohoto seznamu (stejný pravopis): ${tags.map((t) => `„${t}“`).join(", ")}
+- Nový štítek přidej JEN když se žádný stávající nehodí; drž stejný styl (krátké, česky, množné/obecné názvy)`
+      : `- tags = krátké české štítky (např. pečivo, dezerty, rychlé)`;
+
+  const exampleTags =
+    tags.length > 0
+      ? JSON.stringify(tags.slice(0, Math.min(2, tags.length)))
+      : '["pečivo", "dezerty"]';
+
+  return `Převádím recepty do JSON pro aplikaci. Vrať POUZE platný JSON (bez markdownu) podle tohoto schématu:
 
 {
   "title": "název receptu",
   "basePortions": 12,
   "portionLabel": "ks",
-  "tags": ["pečivo", "dezerty"],
+  "tags": ${exampleTags},
   "ingredients": [
     { "amount": 115, "unit": "g", "name": "rozpuštěného másla" },
     { "amount": null, "unit": null, "name": "Vanilkový cukr" }
@@ -41,13 +55,16 @@ export const CHATGPT_PROMPT = `Převádím recepty do JSON pro aplikaci. Vrať P
 }
 
 Pravidla:
+- title = jen název jídla; VYNECH jména lidí a dedications (např. „Perníky od Václava“ → „Perníky“, „Bábovka od babičky Anny“ → „Bábovka“)
+- notes a steps: taky bez osobních jmen / „od XY“, pokud to není nutné pro recept
 - amount je číslo nebo null (když množství chybí, např. „špetka“, „vanilkový cukr“)
 - unit je např. g, kg, ml, l, ks, lžíce, lžička, hrnek, nebo null
 - basePortions = základní počet porcí/kusů z receptu (když nevíš, dej 1)
 - portionLabel = „ks“, „porcí“ apod.
 - steps = postupy jako pole řetězců
-- tags = krátké české štítky (pečivo, dezerty, rychlé, …)
+${tagsBlock}
 
 Tady je recept:
 
 `;
+}

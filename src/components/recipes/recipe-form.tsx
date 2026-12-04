@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { TagMultiselect } from '@/components/recipes/tag-multiselect'
 import {
-  CHATGPT_PROMPT,
+  buildChatGptPrompt,
   recipeImportArraySchema,
   type RecipeImport
 } from '@/lib/recipe-schema'
@@ -132,7 +132,7 @@ export function RecipeForm({
   }
 
   async function copyPrompt() {
-    await navigator.clipboard.writeText(CHATGPT_PROMPT)
+    await navigator.clipboard.writeText(buildChatGptPrompt(existingTags))
     toast.success('Prompt zkopírován do schránky.')
   }
 

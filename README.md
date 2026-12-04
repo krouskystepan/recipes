@@ -4,7 +4,7 @@ Webová aplikace na recepty (čeština). Next.js + SQLite + Auth.js, běží na 
 
 ## Funkce
 
-- Přihlášení (jen pozvaní uživatelé — admin je vytváří)
+- Veřejné prohlížení receptů; přidávání/úpravy po přihlášení (účty zakládá admin)
 - Recepty s porcemi (¼–4×), jednotkami, štítky, oblíbenými, naposledy otevřenými
 - Hledání podle názvu i surovin
 - Tisk receptu

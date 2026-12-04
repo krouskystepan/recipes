@@ -10,19 +10,17 @@ type Params = { params: Promise<{ id: string }> };
 
 export async function GET(_req: Request, { params }: Params) {
   const session = await auth();
-  if (!session?.user) {
-    return NextResponse.json({ error: "Neautorizováno" }, { status: 401 });
-  }
-
   const { id } = await params;
   const recipe = await prisma.recipe.findUnique({
     where: { id },
     include: {
       ...recipeInclude,
-      favorites: {
-        where: { userId: session.user.id },
-        select: { userId: true },
-      },
+      favorites: session?.user
+        ? {
+            where: { userId: session.user.id },
+            select: { userId: true },
+          }
+        : false,
     },
   });
 
@@ -30,11 +28,16 @@ export async function GET(_req: Request, { params }: Params) {
     return NextResponse.json({ error: "Nenalezeno" }, { status: 404 });
   }
 
-  await recordVisit(session.user.id, id);
+  if (session?.user) {
+    await recordVisit(session.user.id, id);
+  }
 
   return NextResponse.json({
     ...recipe,
-    isFavorite: recipe.favorites.length > 0,
+    isFavorite:
+      session?.user && Array.isArray(recipe.favorites)
+        ? recipe.favorites.length > 0
+        : false,
     favorites: undefined,
   });
 }

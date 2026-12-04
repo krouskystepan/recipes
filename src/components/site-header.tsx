@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { auth, signOut } from "@/lib/auth";
+import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { SiteNav } from "@/components/site-nav";
 
@@ -8,7 +9,7 @@ export async function SiteHeader() {
 
   async function signOutAction() {
     "use server";
-    await signOut({ redirectTo: "/login" });
+    await signOut({ redirectTo: "/" });
   }
 
   return (
@@ -27,7 +28,12 @@ export async function SiteHeader() {
             signOutAction={signOutAction}
           />
         ) : (
-          <ThemeToggle />
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <Button asChild variant="outline" size="sm">
+              <Link href="/login">Přihlásit se</Link>
+            </Button>
+          </div>
         )}
       </div>
     </header>

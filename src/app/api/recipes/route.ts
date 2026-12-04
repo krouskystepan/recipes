@@ -5,20 +5,17 @@ import { createRecipeFromImport, listRecipes } from "@/lib/recipes";
 
 export async function GET(req: Request) {
   const session = await auth();
-  if (!session?.user) {
-    return NextResponse.json({ error: "Neautorizováno" }, { status: 401 });
-  }
-
   const { searchParams } = new URL(req.url);
   const q = searchParams.get("q") || undefined;
   const tags = searchParams.getAll("tag").filter(Boolean);
-  const favoritesOnly = searchParams.get("favorites") === "1";
+  const favoritesOnly =
+    Boolean(session?.user) && searchParams.get("favorites") === "1";
 
   const recipes = await listRecipes({
     q,
     tagSlugs: tags,
     favoritesOnly,
-    userId: session.user.id,
+    userId: session?.user?.id,
   });
 
   return NextResponse.json(recipes);

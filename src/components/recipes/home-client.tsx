@@ -86,12 +86,14 @@ export function HomeClient({
   initialRecipes,
   tags,
   recent,
-  isAdmin = false
+  isAdmin = false,
+  isLoggedIn = false
 }: {
   initialRecipes: RecipeItem[]
   tags: Tag[]
   recent: Recent[]
   isAdmin?: boolean
+  isLoggedIn?: boolean
 }) {
   const router = useRouter()
   const [q, setQ] = useState('')
@@ -200,7 +202,7 @@ export function HomeClient({
 
   return (
     <div className="space-y-8">
-      {recentItems.length > 0 && (
+      {isLoggedIn && recentItems.length > 0 && (
         <section>
           <h2 className="font-display text-lg text-foreground">Naposledy</h2>
           <div className="mt-3 grid grid-cols-3 gap-3">
@@ -256,7 +258,13 @@ export function HomeClient({
               </Button>
             )}
             <Button asChild size="sm">
-              <Link href="/recepty/novy">
+              <Link
+                href={
+                  isLoggedIn
+                    ? '/recepty/novy'
+                    : `/login?callbackUrl=${encodeURIComponent('/recepty/novy')}`
+                }
+              >
                 <span className="sm:hidden">Nový</span>
                 <span className="hidden sm:inline">Nový recept</span>
               </Link>
@@ -275,21 +283,23 @@ export function HomeClient({
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setFavoritesOnly((v) => !v)}
-            className={cn(
-              'inline-flex cursor-pointer items-center gap-1 rounded-md border px-3 py-1.5 text-sm font-medium text-favorite transition select-none',
-              favoritesOnly
-                ? 'border-favorite bg-favorite text-white'
-                : 'border-favorite/40 bg-favorite/10 hover:bg-favorite/15'
-            )}
-          >
-            <Heart
-              className={cn('h-3.5 w-3.5', favoritesOnly && 'fill-current')}
-            />
-            Oblíbené
-          </button>
+          {isLoggedIn && (
+            <button
+              type="button"
+              onClick={() => setFavoritesOnly((v) => !v)}
+              className={cn(
+                'inline-flex cursor-pointer items-center gap-1 rounded-md border px-3 py-1.5 text-sm font-medium text-favorite transition select-none',
+                favoritesOnly
+                  ? 'border-favorite bg-favorite text-white'
+                  : 'border-favorite/40 bg-favorite/10 hover:bg-favorite/15'
+              )}
+            >
+              <Heart
+                className={cn('h-3.5 w-3.5', favoritesOnly && 'fill-current')}
+              />
+              Oblíbené
+            </button>
+          )}
           {tags.map((tag) => {
             const active = selectedTags.includes(tag.slug)
             return (

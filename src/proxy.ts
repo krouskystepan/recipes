@@ -46,10 +46,12 @@ async function readToken(req: NextRequest) {
   }
 }
 
-export async function proxy(req: NextRequest) {
+/** Public browse; login required for create/edit/admin/account/write APIs. */
+function requiresAuth(req: NextRequest) {
   const { pathname } = req.nextUrl;
+  const method = req.method.toUpperCase();
 
-  const isPublic =
+  if (
     pathname.startsWith("/login") ||
     pathname.startsWith("/api/auth") ||
     pathname.startsWith("/icons") ||
@@ -57,10 +59,31 @@ export async function proxy(req: NextRequest) {
     pathname === "/sw.js" ||
     pathname === "/favicon.ico" ||
     pathname === "/apple-touch-icon.png" ||
-    pathname === "/apple-touch-icon-precomposed.png";
+    pathname === "/apple-touch-icon-precomposed.png"
+  ) {
+    return false;
+  }
 
-  if (isPublic) {
-    // Invalid/stale session cookie → clear + redirect once so auth() doesn't blow up
+  // Public pages: home, recipe detail, offline shell
+  if (pathname === "/") return false;
+  if (pathname === "/recepty/offline") return false;
+  if (/^\/recepty\/(?!novy$)[^/]+$/.test(pathname)) return false;
+
+  // Public read APIs
+  if (method === "GET" || method === "HEAD") {
+    if (pathname.startsWith("/api/uploads/")) return false;
+    if (pathname === "/api/recipes") return false;
+    if (/^\/api\/recipes\/[^/]+$/.test(pathname)) return false;
+  }
+
+  return true;
+}
+
+export async function proxy(req: NextRequest) {
+  const { pathname } = req.nextUrl;
+
+  if (!requiresAuth(req)) {
+    // Invalid/stale session cookie on login → clear + redirect once
     if (pathname.startsWith("/login") && hasSessionCookie(req)) {
       const token = await readToken(req);
       if (!token && !req.nextUrl.searchParams.has("fresh")) {

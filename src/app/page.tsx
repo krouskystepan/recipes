@@ -1,4 +1,3 @@
-import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { getRecentVisits, listRecipes, listUsedTags, pruneUnusedTags } from "@/lib/recipes";
 import { HomeClient } from "@/components/recipes/home-client";
@@ -7,14 +6,14 @@ export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const session = await auth();
-  if (!session?.user) redirect("/login");
 
   await pruneUnusedTags();
 
+  const userId = session?.user?.id;
   const [recipes, tags, recent] = await Promise.all([
-    listRecipes({ userId: session.user.id }),
+    listRecipes({ userId }),
     listUsedTags(),
-    getRecentVisits(session.user.id, 3),
+    userId ? getRecentVisits(userId, 3) : Promise.resolve([]),
   ]);
 
   return (
@@ -29,7 +28,8 @@ export default async function HomePage() {
       }))}
       tags={tags}
       recent={recent}
-      isAdmin={session.user.role === "ADMIN"}
+      isAdmin={session?.user?.role === "ADMIN"}
+      isLoggedIn={Boolean(session?.user)}
     />
   );
 }
