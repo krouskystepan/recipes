@@ -1,7 +1,20 @@
 import { z } from "zod";
 
+/** ChatGPT often sends amounts as strings ("115") — coerce to number. */
+const nullableNumber = z.preprocess((value) => {
+  if (value === "" || value === undefined) return undefined;
+  if (value === null) return null;
+  if (typeof value === "string") {
+    const trimmed = value.trim().replace(",", ".");
+    if (trimmed === "" || trimmed.toLowerCase() === "null") return null;
+    const n = Number(trimmed);
+    return Number.isFinite(n) ? n : value;
+  }
+  return value;
+}, z.number().nullable().optional());
+
 export const ingredientSchema = z.object({
-  amount: z.number().nullable().optional(),
+  amount: nullableNumber,
   unit: z.string().nullable().optional(),
   name: z.string().min(1),
   scalable: z.boolean().optional(),
@@ -9,7 +22,13 @@ export const ingredientSchema = z.object({
 
 export const recipeImportSchema = z.object({
   title: z.string().min(1),
-  basePortions: z.number().positive().optional().default(1),
+  basePortions: z.preprocess((value) => {
+    if (typeof value === "string") {
+      const n = Number(value.trim().replace(",", "."));
+      return Number.isFinite(n) ? n : value;
+    }
+    return value;
+  }, z.number().positive().optional().default(1)),
   portionLabel: z.string().optional().default("porcí"),
   tags: z.array(z.string()).optional().default([]),
   ingredients: z.array(ingredientSchema).default([]),
@@ -24,6 +43,46 @@ export const recipeImportArraySchema = z.union([
 
 export type RecipeImport = z.infer<typeof recipeImportSchema>;
 export type IngredientImport = z.infer<typeof ingredientSchema>;
+
+/**
+ * Parse pasted ChatGPT output: pretty or minified JSON both work.
+ * Also strips ```json fences and surrounding prose that break JSON.parse.
+ */
+export function parsePastedJson(raw: string): unknown {
+  let text = raw.trim().replace(/^\uFEFF/, "");
+
+  const fence = text.match(/^```(?:json|JSON)?\s*\n?([\s\S]*?)\n?\s*```\s*$/);
+  if (fence) {
+    text = fence[1].trim();
+  } else if (text.startsWith("```")) {
+    text = text
+      .replace(/^```(?:json|JSON)?\s*\n?/, "")
+      .replace(/\n?\s*```\s*$/, "")
+      .trim();
+  }
+
+  try {
+    return JSON.parse(text);
+  } catch {
+    // Fall through — maybe prose around a JSON object/array
+  }
+
+  const startObj = text.indexOf("{");
+  const startArr = text.indexOf("[");
+  let start = -1;
+  if (startObj === -1) start = startArr;
+  else if (startArr === -1) start = startObj;
+  else start = Math.min(startObj, startArr);
+
+  if (start === -1) throw new SyntaxError("No JSON found");
+
+  const open = text[start];
+  const close = open === "{" ? "}" : "]";
+  const end = text.lastIndexOf(close);
+  if (end <= start) throw new SyntaxError("Incomplete JSON");
+
+  return JSON.parse(text.slice(start, end + 1));
+}
 
 export function buildChatGptPrompt(existingTags: string[] = []) {
   const tags = existingTags.map((t) => t.trim()).filter(Boolean);

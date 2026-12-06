@@ -86,7 +86,7 @@ export function Select({
   }
 
   const triggerClass = cn(
-    "relative flex h-10 w-full items-center rounded-md border border-border bg-card text-left text-sm transition",
+    "relative flex h-10 w-full items-center rounded-md border border-border bg-card text-left text-base transition md:text-sm",
     "focus-within:ring-2 focus-within:ring-ring",
     "disabled:cursor-not-allowed disabled:opacity-50",
     open && "ring-2 ring-ring",
@@ -118,7 +118,7 @@ export function Select({
               if (!open) openMenu();
             }}
             className={cn(
-              "h-full w-full min-w-0 flex-1 bg-transparent px-3 pr-10 text-sm outline-none",
+              "h-full w-full min-w-0 flex-1 bg-transparent px-3 pr-10 text-base outline-none md:text-sm",
               "placeholder:text-muted-foreground",
               !open && !selected && "text-muted-foreground",
             )}

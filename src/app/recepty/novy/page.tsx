@@ -13,7 +13,7 @@ export default async function NewRecipePage() {
     <div className="space-y-4">
       <h1 className="font-display text-3xl text-foreground">Nový recept</h1>
       <p className="text-muted-foreground">
-        Vlož JSON z ChatGPT nebo vyplň formulář ručně.
+        Vyplň formulář ručně, nebo nech ChatGPT převést recept do JSON.
       </p>
       <RecipeForm
         mode="create"

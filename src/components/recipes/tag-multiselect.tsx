@@ -110,7 +110,7 @@ export function TagMultiselect({
             }
           }}
           placeholder={value.length ? placeholder : "Vyber níže nebo napiš nový…"}
-          className="min-w-32 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+          className="min-w-32 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground md:text-sm"
           autoComplete="off"
         />
       </div>
