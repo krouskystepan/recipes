@@ -164,7 +164,7 @@ export function TagFilter({
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="Hledat štítek…"
-                    className="h-8 w-full rounded-md border border-border bg-background pr-2 pl-8 text-sm outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring"
+                    className="h-10 w-full rounded-md border border-border bg-background pr-2 pl-8 text-base outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring md:h-8 md:text-sm"
                   />
                 </div>
                 <ul className="max-h-64 overflow-y-auto py-1">
