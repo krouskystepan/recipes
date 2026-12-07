@@ -81,7 +81,7 @@ export function TagMultiselect({
           <span
             key={keyOf(tag)}
             className={cn(
-              "inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium",
+              "inline-flex shrink-0 items-center gap-1 font-medium",
               tagChipClass,
             )}
           >
@@ -89,10 +89,10 @@ export function TagMultiselect({
             <button
               type="button"
               onClick={() => removeTag(tag)}
-              className="inline-flex size-4 shrink-0 items-center justify-center rounded-full hover:bg-black/10 dark:hover:bg-white/15"
+              className="inline-flex size-3.5 shrink-0 items-center justify-center rounded-sm hover:bg-black/10 dark:hover:bg-white/15"
               aria-label={`Odebrat ${tag}`}
             >
-              <X className="size-3" strokeWidth={2.5} />
+              <X className="size-2.5" strokeWidth={2.5} />
             </button>
           </span>
         ))}
@@ -123,7 +123,7 @@ export function TagMultiselect({
               type="button"
               onClick={() => addTag(name)}
               className={cn(
-                "shrink-0 rounded-full border px-2.5 py-1 text-xs font-medium transition hover:bg-muted/80",
+                "shrink-0 font-medium transition hover:bg-muted/80",
                 tagChipClass,
               )}
             >

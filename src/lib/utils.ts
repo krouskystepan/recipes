@@ -141,6 +141,6 @@ export function accentTone(seed: string) {
   return ACCENT_TONES[hashString(seed) % ACCENT_TONES.length]!;
 }
 
-/** Neutral chip style for tags across the app. */
+/** Neutral chip style for tags across the app (always small). */
 export const tagChipClass =
-  "border-border bg-muted text-foreground";
+  "rounded-md border border-border bg-muted px-2 py-0.5 text-xs text-foreground";

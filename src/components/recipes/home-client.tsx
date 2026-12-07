@@ -8,10 +8,11 @@ import { toast } from 'sonner'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { RecipePhoto } from '@/components/recipes/recipe-photo'
+import { TagFilter } from '@/components/recipes/tag-filter'
 import { cn, formatRecipeCount, tagChipClass } from '@/lib/utils'
 import { cacheRecipeList, getCachedRecipeList } from '@/lib/offline-db'
 
-type Tag = { id?: string; name: string; slug: string }
+type Tag = { id?: string; name: string; slug: string; count?: number }
 
 type RecipeItem = {
   id: string
@@ -176,7 +177,7 @@ export function HomeClient({
     }
   }
 
-  const filtered = useMemo(() => {
+  const matchesSearchAndFavorites = useMemo(() => {
     const needle = q.trim().toLowerCase()
     return recipes.filter((r) => {
       if (needle) {
@@ -187,12 +188,39 @@ export function HomeClient({
         if (!inTitle && !inIngredients) return false
       }
       if (favoritesOnly && !r.isFavorite) return false
-      if (selectedTags.length) {
-        if (!selectedTags.every((s) => recipeHasTag(r, s))) return false
-      }
       return true
     })
-  }, [recipes, q, selectedTags, favoritesOnly])
+  }, [recipes, q, favoritesOnly])
+
+  const filtered = useMemo(() => {
+    if (!selectedTags.length) return matchesSearchAndFavorites
+    return matchesSearchAndFavorites.filter((r) =>
+      selectedTags.every((s) => recipeHasTag(r, s))
+    )
+  }, [matchesSearchAndFavorites, selectedTags])
+
+  const tagsWithCounts = useMemo(() => {
+    return tags
+      .map((tag) => {
+        const otherSelected = selectedTags.filter((s) => s !== tag.slug)
+        const count = matchesSearchAndFavorites.filter((r) => {
+          if (!recipeHasTag(r, tag.slug)) return false
+          if (
+            otherSelected.length &&
+            !otherSelected.every((s) => recipeHasTag(r, s))
+          ) {
+            return false
+          }
+          return true
+        }).length
+        return { ...tag, count }
+      })
+      .sort(
+        (a, b) =>
+          b.count - a.count ||
+          a.name.localeCompare(b.name, 'cs', { sensitivity: 'base' })
+      )
+  }, [tags, matchesSearchAndFavorites, selectedTags])
 
   function toggleTag(slug: string) {
     setSelectedTags((prev) =>
@@ -272,53 +300,24 @@ export function HomeClient({
           </div>
         </div>
 
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            className="pl-9"
-            placeholder="Hledat název nebo surovinu…"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-          />
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          {isLoggedIn && (
-            <button
-              type="button"
-              onClick={() => setFavoritesOnly((v) => !v)}
-              className={cn(
-                'inline-flex cursor-pointer items-center gap-1 rounded-md border px-3 py-1.5 text-sm font-medium text-favorite transition select-none',
-                favoritesOnly
-                  ? 'border-favorite bg-favorite text-white'
-                  : 'border-favorite/40 bg-favorite/10 hover:bg-favorite/15'
-              )}
-            >
-              <Heart
-                className={cn('h-3.5 w-3.5', favoritesOnly && 'fill-current')}
-              />
-              Oblíbené
-            </button>
-          )}
-          {tags.map((tag) => {
-            const active = selectedTags.includes(tag.slug)
-            return (
-              <button
-                key={tag.slug || tag.id || tag.name}
-                type="button"
-                onClick={() => toggleTag(tag.slug)}
-                className={cn(
-                  'cursor-pointer rounded-md border px-3 py-1.5 text-sm transition select-none',
-                  active
-                    ? 'border-primary bg-primary font-medium text-primary-foreground'
-                    : cn(tagChipClass, 'hover:bg-muted/80')
-                )}
-              >
-                {tag.name}
-              </button>
-            )
-          })}
-        </div>
+        <TagFilter
+          tags={tagsWithCounts}
+          selected={selectedTags}
+          onChange={setSelectedTags}
+          showFavorites={isLoggedIn}
+          favoritesOnly={favoritesOnly}
+          onFavoritesChange={setFavoritesOnly}
+        >
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              className="pl-9"
+              placeholder="Hledat název nebo surovinu…"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+            />
+          </div>
+        </TagFilter>
 
         <div className="divide-y divide-border rounded-xl border border-border bg-card shadow-sm">
           {filtered.length === 0 ? (
@@ -365,9 +364,9 @@ export function HomeClient({
                                 toggleTag(t.slug)
                               }}
                               className={cn(
-                                'cursor-pointer rounded-md border px-2 py-0.5 text-xs transition select-none',
+                                'cursor-pointer transition select-none',
                                 active
-                                  ? 'border-primary bg-primary font-medium text-primary-foreground'
+                                  ? 'rounded-md border border-primary bg-primary px-2 py-0.5 text-xs font-medium text-primary-foreground'
                                   : tagChipClass
                               )}
                             >

@@ -37,10 +37,21 @@ export async function pruneUnusedTags() {
 }
 
 export async function listUsedTags() {
-  return prisma.tag.findMany({
+  const tags = await prisma.tag.findMany({
     where: { recipes: { some: {} } },
-    orderBy: { name: "asc" },
+    include: { _count: { select: { recipes: true } } },
   });
+
+  return tags
+    .map((tag) => ({
+      id: tag.id,
+      name: tag.name,
+      slug: tag.slug,
+      count: tag._count.recipes,
+    }))
+    .sort(
+      (a, b) => b.count - a.count || a.name.localeCompare(b.name, "cs"),
+    );
 }
 
 export async function createRecipeFromImport(
