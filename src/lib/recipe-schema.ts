@@ -30,7 +30,15 @@ export const recipeImportSchema = z.object({
     return value;
   }, z.number().positive().optional().default(1)),
   portionLabel: z.string().optional().default("porcí"),
-  tags: z.array(z.string()).optional().default([]),
+  tags: z
+    .array(z.string())
+    .optional()
+    .default([])
+    .transform((tags) =>
+      tags
+        .map((t) => t.trim().toLocaleLowerCase("cs"))
+        .filter(Boolean),
+    ),
   ingredients: z.array(ingredientSchema).default([]),
   steps: z.array(z.string()).default([]),
   notes: z.string().optional().default(""),

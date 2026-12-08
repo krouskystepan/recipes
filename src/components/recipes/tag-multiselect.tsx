@@ -2,10 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { X } from "lucide-react";
-import { cn, tagChipClass } from "@/lib/utils";
+import { cn, normalizeTagName, tagChipClass } from "@/lib/utils";
 
 function normalize(name: string) {
-  return name.trim();
+  return normalizeTagName(name);
 }
 
 /** ASCII-ish key so Node SSR and the browser agree (avoids cs-locale hydration drift). */

@@ -1,5 +1,11 @@
 import { auth } from "@/lib/auth";
-import { getRecentVisits, listRecipes, listUsedTags, pruneUnusedTags } from "@/lib/recipes";
+import {
+  getRecentVisits,
+  listRecipes,
+  listUsedTags,
+  normalizeStoredTagNames,
+  pruneUnusedTags,
+} from "@/lib/recipes";
 import { HomeClient } from "@/components/recipes/home-client";
 
 export const dynamic = "force-dynamic";
@@ -7,6 +13,7 @@ export const dynamic = "force-dynamic";
 export default async function HomePage() {
   const session = await auth();
 
+  await normalizeStoredTagNames();
   await pruneUnusedTags();
 
   const userId = session?.user?.id;

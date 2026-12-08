@@ -3,7 +3,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { recipeImportSchema } from "@/lib/recipe-schema";
 import { pruneUnusedTags, recipeInclude, recordVisit } from "@/lib/recipes";
-import { slugify } from "@/lib/utils";
+import { normalizeTagName, slugify } from "@/lib/utils";
 import { deleteRecipePhoto } from "@/lib/photos";
 
 type Params = { params: Promise<{ id: string }> };
@@ -74,13 +74,13 @@ export async function PUT(req: Request, { params }: Params) {
 
   const tagRecords = [];
   for (const name of data.tags ?? []) {
-    const trimmed = name.trim();
-    if (!trimmed) continue;
-    const slug = slugify(trimmed) || trimmed.toLowerCase();
+    const normalized = normalizeTagName(name);
+    if (!normalized) continue;
+    const slug = slugify(normalized) || normalized;
     const tag = await prisma.tag.upsert({
       where: { slug },
-      create: { name: trimmed, slug },
-      update: { name: trimmed },
+      create: { name: normalized, slug },
+      update: { name: normalized },
     });
     tagRecords.push(tag);
   }

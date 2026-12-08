@@ -3,7 +3,7 @@ import bcrypt from "bcryptjs";
 import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
 import { PrismaClient } from "@prisma/client";
 import { resolveDatabaseUrl } from "../src/lib/db";
-import { slugify } from "../src/lib/utils";
+import { normalizeTagName, slugify } from "../src/lib/utils";
 
 const adapter = new PrismaBetterSqlite3({ url: resolveDatabaseUrl() });
 const prisma = new PrismaClient({ adapter });
@@ -324,13 +324,13 @@ const RECIPES: SeedRecipe[] = [
 async function ensureTags(names: string[]) {
   const tags = [];
   for (const name of names) {
-    const trimmed = name.trim();
-    if (!trimmed) continue;
-    const slug = slugify(trimmed) || trimmed.toLowerCase();
+    const normalized = normalizeTagName(name);
+    if (!normalized) continue;
+    const slug = slugify(normalized) || normalized;
     const tag = await prisma.tag.upsert({
       where: { slug },
-      create: { name: trimmed, slug },
-      update: { name: trimmed },
+      create: { name: normalized, slug },
+      update: { name: normalized },
     });
     tags.push(tag);
   }

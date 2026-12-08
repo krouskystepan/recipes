@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db";
-import { slugify } from "@/lib/utils";
+import { normalizeTagName, slugify } from "@/lib/utils";
 import type { RecipeImport } from "@/lib/recipe-schema";
 import type { Prisma } from "@prisma/client";
 
@@ -16,17 +16,53 @@ export type RecipeFull = Prisma.RecipeGetPayload<{ include: typeof recipeInclude
 async function ensureTags(names: string[]) {
   const tags = [];
   for (const name of names) {
-    const trimmed = name.trim();
-    if (!trimmed) continue;
-    const slug = slugify(trimmed) || trimmed.toLowerCase();
+    const normalized = normalizeTagName(name);
+    if (!normalized) continue;
+    const slug = slugify(normalized) || normalized;
     const tag = await prisma.tag.upsert({
       where: { slug },
-      create: { name: trimmed, slug },
-      update: { name: trimmed },
+      create: { name: normalized, slug },
+      update: { name: normalized },
     });
     tags.push(tag);
   }
   return tags;
+}
+
+/** Lowercase existing tag names that were saved with capitals. */
+export async function normalizeStoredTagNames() {
+  const tags = await prisma.tag.findMany();
+  for (const tag of tags) {
+    const name = normalizeTagName(tag.name);
+    if (!name || name === tag.name) continue;
+
+    const clash = await prisma.tag.findUnique({ where: { name } });
+    if (clash && clash.id !== tag.id) {
+      const links = await prisma.recipeTag.findMany({
+        where: { tagId: tag.id },
+      });
+      for (const link of links) {
+        await prisma.recipeTag.upsert({
+          where: {
+            recipeId_tagId: {
+              recipeId: link.recipeId,
+              tagId: clash.id,
+            },
+          },
+          create: { recipeId: link.recipeId, tagId: clash.id },
+          update: {},
+        });
+      }
+      await prisma.recipeTag.deleteMany({ where: { tagId: tag.id } });
+      await prisma.tag.delete({ where: { id: tag.id } });
+      continue;
+    }
+
+    await prisma.tag.update({
+      where: { id: tag.id },
+      data: { name },
+    });
+  }
 }
 
 /** Remove tags that are no longer attached to any recipe. */

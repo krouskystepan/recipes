@@ -59,6 +59,11 @@ export function formatPortionLabel(count: number, label: string) {
   return raw;
 }
 
+/** Trim + Czech lowercase for tag labels (stored and displayed). */
+export function normalizeTagName(name: string) {
+  return name.trim().toLocaleLowerCase("cs");
+}
+
 export function slugify(text: string) {
   return text
     .normalize("NFD")
