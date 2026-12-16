@@ -90,6 +90,46 @@ export async function listUsedTags() {
     );
 }
 
+export type TagRecipeRef = { id: string; title: string };
+
+export async function listTagsWithRecipes() {
+  const tags = await prisma.tag.findMany({
+    where: { recipes: { some: {} } },
+    include: {
+      recipes: {
+        include: {
+          recipe: { select: { id: true, title: true } },
+        },
+      },
+    },
+  });
+
+  return tags
+    .map((tag) => {
+      const recipes = tag.recipes
+        .map((link) => link.recipe)
+        .sort((a, b) => a.title.localeCompare(b.title, "cs"));
+      return {
+        id: tag.id,
+        name: tag.name,
+        slug: tag.slug,
+        count: recipes.length,
+        recipes,
+      };
+    })
+    .sort(
+      (a, b) => b.count - a.count || a.name.localeCompare(b.name, "cs"),
+    );
+}
+
+export async function listRecipeTitles() {
+  const recipes = await prisma.recipe.findMany({
+    select: { id: true, title: true },
+    orderBy: { title: "asc" },
+  });
+  return recipes.sort((a, b) => a.title.localeCompare(b.title, "cs"));
+}
+
 export class TagConflictError extends Error {
   constructor(
     message: string,

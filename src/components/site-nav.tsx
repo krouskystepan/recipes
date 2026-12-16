@@ -5,7 +5,6 @@ import Link from "next/link";
 import { LogOut, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { cn } from "@/lib/utils";
 
 type Props = {
   userName: string;
@@ -40,9 +39,6 @@ export function SiteNav({ userName, isAdmin, signOutAction }: Props) {
     <div ref={rootRef} className="flex items-center gap-1 sm:gap-2">
       {/* Desktop / tablet links */}
       <nav className="hidden items-center gap-1 text-sm md:flex md:gap-2">
-        <Link href="/recepty/novy" className={linkClass}>
-          Nový recept
-        </Link>
         <Link href="/stitky" className={linkClass}>
           Štítky
         </Link>
@@ -64,13 +60,6 @@ export function SiteNav({ userName, isAdmin, signOutAction }: Props) {
 
       {/* Mobile: a few shortcuts + menu */}
       <nav className="flex items-center gap-0.5 text-sm md:hidden">
-        <Link
-          href="/recepty/novy"
-          className={cn(linkClass, "px-2")}
-          aria-label="Nový recept"
-        >
-          Nový
-        </Link>
         <ThemeToggle className="size-8 px-0 [&_span]:hidden" />
         <Button
           type="button"
@@ -88,13 +77,6 @@ export function SiteNav({ userName, isAdmin, signOutAction }: Props) {
       {open && (
         <div className="absolute top-full left-1/2 z-50 w-screen -translate-x-1/2 border-b border-border bg-card px-4 py-3 shadow-md md:hidden">
           <div className="mx-auto flex max-w-5xl flex-col gap-1 text-sm">
-            <Link
-              href="/recepty/novy"
-              className={linkClass}
-              onClick={() => setOpen(false)}
-            >
-              Nový recept
-            </Link>
             <Link
               href="/stitky"
               className={linkClass}
