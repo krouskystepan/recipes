@@ -84,6 +84,58 @@ type Props = {
   existingTags?: string[]
 }
 
+function ReorderControls({
+  index,
+  count,
+  onMove,
+  upLabel,
+  downLabel,
+  className
+}: {
+  index: number
+  count: number
+  onMove: (from: number, to: number) => void
+  upLabel: string
+  downLabel: string
+  className?: string
+}) {
+  return (
+    <div
+      className={cn(
+        'inline-flex shrink-0 flex-col items-center leading-none',
+        className
+      )}
+    >
+      <button
+        type="button"
+        aria-label={upLabel}
+        disabled={index === 0}
+        onClick={() => onMove(index, index - 1)}
+        className={cn(
+          'inline-flex size-5 items-center justify-center rounded-sm text-muted-foreground transition',
+          'hover:bg-primary/10 hover:text-primary',
+          'disabled:pointer-events-none disabled:opacity-30'
+        )}
+      >
+        <ChevronUp className="size-3.5" strokeWidth={2.25} />
+      </button>
+      <button
+        type="button"
+        aria-label={downLabel}
+        disabled={index >= count - 1}
+        onClick={() => onMove(index, index + 1)}
+        className={cn(
+          '-mt-0.5 inline-flex size-5 items-center justify-center rounded-sm text-muted-foreground transition',
+          'hover:bg-primary/10 hover:text-primary',
+          'disabled:pointer-events-none disabled:opacity-30'
+        )}
+      >
+        <ChevronDown className="size-3.5" strokeWidth={2.25} />
+      </button>
+    </div>
+  )
+}
+
 export function RecipeForm({
   mode,
   recipeId,
@@ -422,42 +474,20 @@ export function RecipeForm({
             {form.ingredients.map((ing, idx) => (
               <div
                 key={idx}
-                className="grid grid-cols-[auto_5rem_5rem_1fr_auto] gap-2"
+                className="grid grid-cols-[auto_5rem_5rem_1fr_auto] items-center gap-2"
               >
-                <div className="flex flex-col justify-center gap-0.5">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="size-7"
-                    aria-label="Posunout surovinu nahoru"
-                    disabled={idx === 0}
-                    onClick={() =>
-                      setForm({
-                        ...form,
-                        ingredients: moveItem(form.ingredients, idx, idx - 1)
-                      })
-                    }
-                  >
-                    <ChevronUp className="size-4" />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="size-7"
-                    aria-label="Posunout surovinu dolů"
-                    disabled={idx >= form.ingredients.length - 1}
-                    onClick={() =>
-                      setForm({
-                        ...form,
-                        ingredients: moveItem(form.ingredients, idx, idx + 1)
-                      })
-                    }
-                  >
-                    <ChevronDown className="size-4" />
-                  </Button>
-                </div>
+                <ReorderControls
+                  index={idx}
+                  count={form.ingredients.length}
+                  upLabel="Posunout surovinu nahoru"
+                  downLabel="Posunout surovinu dolů"
+                  onMove={(from, to) =>
+                    setForm({
+                      ...form,
+                      ingredients: moveItem(form.ingredients, from, to)
+                    })
+                  }
+                />
                 <Input
                   placeholder="množ."
                   value={ing.amount}
@@ -517,44 +547,24 @@ export function RecipeForm({
               </Button>
             </div>
             {form.steps.map((step, idx) => (
-              <div key={idx} className="flex gap-2">
-                <div className="flex flex-col justify-center gap-0.5">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="size-7"
-                    aria-label="Posunout krok nahoru"
-                    disabled={idx === 0}
-                    onClick={() =>
+              <div key={idx} className="flex items-start gap-2">
+                <div className="flex h-10 shrink-0 items-center gap-1.5">
+                  <ReorderControls
+                    index={idx}
+                    count={form.steps.length}
+                    upLabel="Posunout krok nahoru"
+                    downLabel="Posunout krok dolů"
+                    onMove={(from, to) =>
                       setForm({
                         ...form,
-                        steps: moveItem(form.steps, idx, idx - 1)
+                        steps: moveItem(form.steps, from, to)
                       })
                     }
-                  >
-                    <ChevronUp className="size-4" />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="size-7"
-                    aria-label="Posunout krok dolů"
-                    disabled={idx >= form.steps.length - 1}
-                    onClick={() =>
-                      setForm({
-                        ...form,
-                        steps: moveItem(form.steps, idx, idx + 1)
-                      })
-                    }
-                  >
-                    <ChevronDown className="size-4" />
-                  </Button>
+                  />
+                  <span className="w-5 text-sm tabular-nums text-muted-foreground">
+                    {idx + 1}.
+                  </span>
                 </div>
-                <span className="mt-2 w-6 shrink-0 text-sm text-muted-foreground">
-                  {idx + 1}.
-                </span>
                 <Textarea
                   value={step}
                   onChange={(e) => {
@@ -568,6 +578,7 @@ export function RecipeForm({
                   type="button"
                   variant="ghost"
                   size="icon"
+                  className="mt-0 shrink-0"
                   onClick={() =>
                     setForm({
                       ...form,
