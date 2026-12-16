@@ -27,7 +27,7 @@ import {
   recipeImportArraySchema,
   type RecipeImport
 } from '@/lib/recipe-schema'
-import { cn } from '@/lib/utils'
+import { cn, softenAllCapsTitle } from '@/lib/utils'
 
 export type RecipeFormIngredient = {
   amount: string
@@ -57,7 +57,7 @@ const emptyForm = (): RecipeFormValues => ({
 
 function importToForm(data: RecipeImport): RecipeFormValues {
   return {
-    title: data.title,
+    title: softenAllCapsTitle(data.title),
     basePortions: String(data.basePortions ?? 1),
     portionLabel: data.portionLabel || 'porcí',
     notes: data.notes || '',
@@ -168,7 +168,7 @@ export function RecipeForm({
     setSaving(true)
     try {
       const payload = {
-        title: form.title.trim(),
+        title: softenAllCapsTitle(form.title),
         basePortions: Number(form.basePortions) || 1,
         portionLabel: form.portionLabel.trim() || 'porcí',
         notes: form.notes,
@@ -355,6 +355,12 @@ export function RecipeForm({
                 required
                 value={form.title}
                 onChange={(e) => setForm({ ...form, title: e.target.value })}
+                onBlur={() =>
+                  setForm((prev) => ({
+                    ...prev,
+                    title: softenAllCapsTitle(prev.title)
+                  }))
+                }
               />
             </div>
             <div className="space-y-2">
