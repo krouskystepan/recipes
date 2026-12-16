@@ -1,4 +1,4 @@
-import { auth } from "@/lib/auth";
+import { auth, canDeleteRecipes } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { recipeInclude, recordVisit } from "@/lib/recipes";
 import { RecipeDetail } from "@/components/recipes/recipe-detail";
@@ -60,6 +60,7 @@ export default async function RecipeDetailPage({ params }: Props) {
       initialRecipe={data}
       initialFavorite={isFavorite}
       isAdmin={session?.user?.role === "ADMIN"}
+      canDelete={canDeleteRecipes(session?.user?.role)}
       isLoggedIn={Boolean(session?.user)}
     />
   );

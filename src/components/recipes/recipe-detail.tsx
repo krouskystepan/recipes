@@ -20,6 +20,7 @@ type Props = {
   initialRecipe: RecipeDetailData | null;
   initialFavorite?: boolean;
   isAdmin?: boolean;
+  canDelete?: boolean;
   isLoggedIn?: boolean;
   /** When true, hide network-only actions (favorite, edit, delete, export). */
   offlineMode?: boolean;
@@ -30,6 +31,7 @@ export function RecipeDetail({
   initialRecipe,
   initialFavorite = false,
   isAdmin = false,
+  canDelete = false,
   isLoggedIn = false,
   offlineMode = false,
 }: Props) {
@@ -226,7 +228,7 @@ export function RecipeDetail({
                     <Pencil className="h-4 w-4" /> Upravit
                   </Link>
                 </Button>
-                {isAdmin && <DeleteRecipeButton recipeId={recipe.id} />}
+                {canDelete && <DeleteRecipeButton recipeId={recipe.id} />}
               </>
             )}
             {!readOnly && !isLoggedIn && (

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { auth, canDeleteRecipes } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { recipeImportSchema } from "@/lib/recipe-schema";
 import { pruneUnusedTags, recipeInclude, recordVisit } from "@/lib/recipes";
@@ -129,7 +129,7 @@ export async function DELETE(_req: Request, { params }: Params) {
   if (!session?.user) {
     return NextResponse.json({ error: "Neautorizováno" }, { status: 401 });
   }
-  if (session.user.role !== "ADMIN") {
+  if (!canDeleteRecipes(session.user.role)) {
     return NextResponse.json({ error: "Zakázáno" }, { status: 403 });
   }
 

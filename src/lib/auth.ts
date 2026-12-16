@@ -103,3 +103,18 @@ export async function requireAdmin() {
   }
   return session;
 }
+
+/** Delete recipes: ADMIN or EDITOR. */
+export function canDeleteRecipes(role: string | undefined | null) {
+  return role === "ADMIN" || role === "EDITOR";
+}
+
+/** Backups (import/export): ADMIN only. */
+export function canManageBackups(role: string | undefined | null) {
+  return role === "ADMIN";
+}
+
+/** User management: ADMIN only. */
+export function canManageUsers(role: string | undefined | null) {
+  return role === "ADMIN";
+}

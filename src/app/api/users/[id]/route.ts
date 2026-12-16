@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
+import type { Role } from "@prisma/client";
 import { auth } from "@/lib/auth";
-import { adminUserSelect, toAdminUserDto } from "@/lib/admin-users";
+import { adminUserSelect, parseRole, toAdminUserDto } from "@/lib/admin-users";
 import { prisma } from "@/lib/db";
 
 type Params = { params: Promise<{ id: string }> };
@@ -21,7 +22,7 @@ export async function PATCH(req: Request, { params }: Params) {
   const data: {
     name?: string;
     username?: string;
-    role?: "USER" | "ADMIN";
+    role?: Role;
     active?: boolean;
     passwordHash?: string;
   } = {};
@@ -60,8 +61,9 @@ export async function PATCH(req: Request, { params }: Params) {
     data.username = username;
   }
 
-  if (body.role === "USER" || body.role === "ADMIN") {
-    data.role = body.role;
+  const nextRole = parseRole(body.role);
+  if (nextRole) {
+    data.role = nextRole;
   }
   if (typeof body.active === "boolean") {
     data.active = body.active;

@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import {
   adminUserSelect,
   listAdminUsers,
+  parseRole,
   toAdminUserDto,
 } from "@/lib/admin-users";
 import { prisma } from "@/lib/db";
@@ -31,7 +32,7 @@ export async function POST(req: Request) {
   const username = normalizeUsername(String(body.username || ""));
   const name = String(body.name || "").trim();
   const password = String(body.password || "");
-  const role = body.role === "ADMIN" ? "ADMIN" : "USER";
+  const role = parseRole(body.role) ?? "USER";
 
   if (!username || !name || password.length < 6) {
     return NextResponse.json(

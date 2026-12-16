@@ -1,3 +1,4 @@
+import type { Role } from "@prisma/client";
 import { prisma } from "@/lib/db";
 
 export const adminUserSelect = {
@@ -22,7 +23,7 @@ export type AdminUserRecord = {
   id: string;
   username: string;
   name: string;
-  role: "USER" | "ADMIN";
+  role: Role;
   active: boolean;
   createdAt: Date;
   lastLoginAt: Date | null;
@@ -38,7 +39,7 @@ export type AdminUserDto = {
   id: string;
   username: string;
   name: string;
-  role: "USER" | "ADMIN";
+  role: Role;
   active: boolean;
   createdAt: string;
   lastLoginAt: string | null;
@@ -47,6 +48,13 @@ export type AdminUserDto = {
   favoritesCount: number;
   visitsCount: number;
 };
+
+export function parseRole(value: unknown): Role | null {
+  if (value === "USER" || value === "EDITOR" || value === "ADMIN") {
+    return value;
+  }
+  return null;
+}
 
 export function toAdminUserDto(user: AdminUserRecord): AdminUserDto {
   return {

@@ -7,12 +7,23 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
+import type { Role } from "@prisma/client";
 import type { AdminUserDto } from "@/lib/admin-users";
 import { cn, formatCzechDate, formatRelativeCs } from "@/lib/utils";
 
-type Role = "USER" | "ADMIN";
-
 type UserRow = AdminUserDto;
+
+function roleLabel(role: Role) {
+  if (role === "ADMIN") return "Admin";
+  if (role === "EDITOR") return "Editor";
+  return "Uživatel";
+}
+
+function roleBadgeClass(role: Role) {
+  if (role === "ADMIN") return "bg-accent-berry/15 text-accent-berry";
+  if (role === "EDITOR") return "bg-accent-herb/15 text-accent-herb";
+  return "bg-accent-sky/15 text-accent-sky";
+}
 
 const PASSWORD_ALPHABET =
   "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%";
@@ -38,6 +49,7 @@ function RoleToggle({
 }) {
   const options: { value: Role; label: string }[] = [
     { value: "USER", label: "Uživatel" },
+    { value: "EDITOR", label: "Editor" },
     { value: "ADMIN", label: "Admin" },
   ];
 
@@ -66,6 +78,9 @@ function RoleToggle({
               active &&
                 opt.value === "ADMIN" &&
                 "bg-accent-berry text-white shadow-sm",
+              active &&
+                opt.value === "EDITOR" &&
+                "bg-accent-herb text-white shadow-sm",
               active &&
                 opt.value === "USER" &&
                 "bg-accent-sky text-white shadow-sm",
@@ -379,12 +394,10 @@ export function UsersAdmin({ initial }: { initial: UserRow[] }) {
                       <span
                         className={cn(
                           "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium",
-                          u.role === "ADMIN"
-                            ? "bg-accent-berry/15 text-accent-berry"
-                            : "bg-accent-sky/15 text-accent-sky",
+                          roleBadgeClass(u.role),
                         )}
                       >
-                        {u.role === "ADMIN" ? "Admin" : "Uživatel"}
+                        {roleLabel(u.role)}
                       </span>
                       <span
                         className={cn(

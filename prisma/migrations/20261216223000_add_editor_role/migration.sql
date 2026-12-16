@@ -1,0 +1,2 @@
+-- Role enum extended with EDITOR in Prisma schema.
+-- SQLite stores Role as TEXT; no table rewrite required.
