@@ -1,4 +1,4 @@
-const CACHE = "recepty-shell-v5";
+const CACHE = "recepty-shell-v6";
 const SHELL = ["/", "/login", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
@@ -26,6 +26,16 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(request).catch(() => caches.match(request)),
     );
+    return;
+  }
+
+  // Never cache admin/account shells — stale HTML after deploys breaks the UI.
+  if (
+    url.pathname.startsWith("/admin/") ||
+    url.pathname.startsWith("/ucet") ||
+    url.pathname.startsWith("/_next/")
+  ) {
+    event.respondWith(fetch(request));
     return;
   }
 

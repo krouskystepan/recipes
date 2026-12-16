@@ -6,12 +6,17 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
-import type { Role } from "@prisma/client";
 import type { AdminUserDto } from "@/lib/admin-users";
 import { cn, formatCzechDate, formatRelativeCs } from "@/lib/utils";
 
+type Role = "USER" | "EDITOR" | "ADMIN";
 type UserRow = AdminUserDto;
+
+const ROLE_OPTIONS: { value: Role; label: string }[] = [
+  { value: "USER", label: "Uživatel" },
+  { value: "EDITOR", label: "Editor" },
+  { value: "ADMIN", label: "Admin" },
+];
 
 function roleLabel(role: Role) {
   if (role === "ADMIN") return "Admin";
@@ -47,24 +52,18 @@ function RoleToggle({
   size?: "sm" | "md";
   disabled?: boolean;
 }) {
-  const options: { value: Role; label: string }[] = [
-    { value: "USER", label: "Uživatel" },
-    { value: "EDITOR", label: "Editor" },
-    { value: "ADMIN", label: "Admin" },
-  ];
-
   return (
     <div
       role="group"
       aria-label="Role"
       className={cn(
-        "inline-flex items-stretch rounded-lg border border-border bg-muted/60 p-0.5",
-        size === "sm" && "h-8 text-xs",
-        size === "md" && "h-10 text-sm",
+        "inline-flex max-w-full flex-wrap items-stretch rounded-lg border border-border bg-muted/60 p-0.5",
+        size === "sm" && "min-h-8 text-xs",
+        size === "md" && "min-h-10 text-sm",
         disabled && "pointer-events-none",
       )}
     >
-      {options.map((opt) => {
+      {ROLE_OPTIONS.map((opt) => {
         const active = value === opt.value;
         return (
           <button
@@ -354,14 +353,10 @@ export function UsersAdmin({ initial }: { initial: UserRow[] }) {
                   </div>
                   <div className="flex flex-col gap-1.5">
                     <Label>Role</Label>
-                    <Select
+                    <RoleToggle
                       value={editRole}
-                      onChange={(next) => setEditRole(next as Role)}
-                      options={[
-                        { value: "USER", label: "Uživatel" },
-                        { value: "ADMIN", label: "Admin" },
-                      ]}
-                      className="max-w-xs"
+                      onChange={setEditRole}
+                      size="sm"
                     />
                   </div>
                   <div className="flex flex-wrap gap-2">
