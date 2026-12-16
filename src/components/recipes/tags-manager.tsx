@@ -6,7 +6,6 @@ import { Check, Merge, Pencil, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
 import { cn, formatRecipeCount, normalizeTagName, tagChipClass } from "@/lib/utils";
 
 export type TagRow = {
@@ -26,7 +25,6 @@ export function TagsManager({ initial }: Props) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftName, setDraftName] = useState("");
-  const [mergeTargetId, setMergeTargetId] = useState<string>("");
   const [busy, setBusy] = useState(false);
 
   const selectedTags = useMemo(
@@ -97,20 +95,14 @@ export function TagsManager({ initial }: Props) {
 
   async function runMerge() {
     if (!canMerge) return;
-    const targetId =
-      mergeTargetId && selected.has(mergeTargetId)
-        ? mergeTargetId
-        : selectedTags[0]!.id;
-    const sourceIds = selectedTags
-      .map((t) => t.id)
-      .filter((id) => id !== targetId);
+    const tagIds = selectedTags.map((t) => t.id);
 
     setBusy(true);
     try {
       const res = await fetch("/api/tags/merge", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ targetId, sourceIds }),
+        body: JSON.stringify({ tagIds }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -118,7 +110,7 @@ export function TagsManager({ initial }: Props) {
       }
 
       const kept = data.tag as TagRow;
-      const removed = new Set(sourceIds);
+      const removed = new Set(tagIds.filter((id) => id !== kept.id));
       setTags((prev) =>
         prev
           .filter((t) => !removed.has(t.id))
@@ -129,8 +121,7 @@ export function TagsManager({ initial }: Props) {
           ),
       );
       setSelected(new Set());
-      setMergeTargetId("");
-      toast.success(`Sloučeno do „${kept.name}“.`);
+      toast.success(`Sloučeno: „${kept.name}“.`);
       router.refresh();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Chyba");
@@ -150,34 +141,20 @@ export function TagsManager({ initial }: Props) {
   return (
     <div className="space-y-4">
       {canMerge ? (
-        <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3 sm:flex-row sm:items-end sm:justify-between">
-          <div className="space-y-2">
-            <p className="text-sm text-foreground">
-              Vybráno {selectedTags.length} — sloučit do:
-            </p>
-            <Select
-              value={
-                mergeTargetId && selected.has(mergeTargetId)
-                  ? mergeTargetId
-                  : selectedTags[0]!.id
-              }
-              onChange={setMergeTargetId}
-              options={selectedTags.map((t) => ({
-                value: t.id,
-                label: `${t.name} (${formatRecipeCount(t.count)})`,
-              }))}
-            />
-          </div>
+        <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-foreground">
+            Vybráno {selectedTags.length}:{" "}
+            <span className="text-muted-foreground">
+              {selectedTags.map((t) => t.name).join(" - ")}
+            </span>
+          </p>
           <div className="flex gap-2">
             <Button
               type="button"
               variant="outline"
               size="sm"
               disabled={busy}
-              onClick={() => {
-                setSelected(new Set());
-                setMergeTargetId("");
-              }}
+              onClick={() => setSelected(new Set())}
             >
               Zrušit výběr
             </Button>
@@ -194,7 +171,8 @@ export function TagsManager({ initial }: Props) {
         </div>
       ) : (
         <p className="text-sm text-muted-foreground">
-          Zaškrtni aspoň dva štítky, které chceš sloučit do jednoho.
+          Zaškrtni aspoň dva štítky, které chceš sloučit do jednoho. Výsledek
+          ponese všechna jména spojená „ - “ — pak ho můžeš přejmenovat.
         </p>
       )}
 

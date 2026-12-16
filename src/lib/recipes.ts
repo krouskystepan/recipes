@@ -135,49 +135,78 @@ export async function renameTag(id: string, rawName: string) {
   });
 }
 
-/** Move all recipe links from source tags onto target, then delete sources. */
-export async function mergeTags(targetId: string, sourceIds: string[]) {
-  const sources = [...new Set(sourceIds.filter((id) => id !== targetId))];
-  if (sources.length === 0) {
-    throw new Error("Vyber aspoň jeden další štítek ke sloučení.");
+/**
+ * Merge tags into one. The kept row is the one with the most recipes;
+ * its name becomes all selected names joined with " - " (rename later).
+ */
+export async function mergeTags(tagIds: string[]) {
+  const ids = [...new Set(tagIds.filter(Boolean))];
+  if (ids.length < 2) {
+    throw new Error("Vyber aspoň dva štítky ke sloučení.");
   }
 
-  const target = await prisma.tag.findUnique({ where: { id: targetId } });
-  if (!target) {
-    throw new Error("Cílový štítek nenalezen.");
-  }
-
-  const sourceTags = await prisma.tag.findMany({
-    where: { id: { in: sources } },
+  const tags = await prisma.tag.findMany({
+    where: { id: { in: ids } },
+    include: { _count: { select: { recipes: true } } },
   });
-  if (sourceTags.length !== sources.length) {
-    throw new Error("Některý ze zdrojových štítků neexistuje.");
+  if (tags.length !== ids.length) {
+    throw new Error("Některý ze štítků neexistuje.");
+  }
+
+  // Preserve caller order for the combined name.
+  const byId = new Map(tags.map((t) => [t.id, t]));
+  const ordered = ids.map((id) => byId.get(id)!);
+  const combinedName = normalizeTagName(
+    ordered.map((t) => t.name).join(" - "),
+  );
+  if (!combinedName) {
+    throw new Error("Název štítku nesmí být prázdný.");
+  }
+
+  const target = [...ordered].sort(
+    (a, b) =>
+      b._count.recipes - a._count.recipes ||
+      a.name.localeCompare(b.name, "cs"),
+  )[0]!;
+  const sources = ordered.filter((t) => t.id !== target.id);
+
+  let slug = slugify(combinedName) || combinedName;
+  const slugClash = await prisma.tag.findFirst({
+    where: { slug, NOT: { id: target.id } },
+  });
+  if (slugClash) {
+    slug = `${slug}-${target.id.slice(-6)}`;
   }
 
   await prisma.$transaction(async (tx) => {
-    for (const sourceId of sources) {
+    for (const source of sources) {
       const links = await tx.recipeTag.findMany({
-        where: { tagId: sourceId },
+        where: { tagId: source.id },
       });
       for (const link of links) {
         await tx.recipeTag.upsert({
           where: {
             recipeId_tagId: {
               recipeId: link.recipeId,
-              tagId: targetId,
+              tagId: target.id,
             },
           },
-          create: { recipeId: link.recipeId, tagId: targetId },
+          create: { recipeId: link.recipeId, tagId: target.id },
           update: {},
         });
       }
-      await tx.recipeTag.deleteMany({ where: { tagId: sourceId } });
-      await tx.tag.delete({ where: { id: sourceId } });
+      await tx.recipeTag.deleteMany({ where: { tagId: source.id } });
+      await tx.tag.delete({ where: { id: source.id } });
     }
+
+    await tx.tag.update({
+      where: { id: target.id },
+      data: { name: combinedName, slug },
+    });
   });
 
   return prisma.tag.findUniqueOrThrow({
-    where: { id: targetId },
+    where: { id: target.id },
     include: { _count: { select: { recipes: true } } },
   });
 }

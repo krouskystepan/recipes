@@ -9,20 +9,19 @@ export async function POST(req: Request) {
   }
 
   const body = await req.json().catch(() => ({}));
-  const targetId = typeof body.targetId === "string" ? body.targetId : "";
-  const sourceIds = Array.isArray(body.sourceIds)
-    ? body.sourceIds.filter((id: unknown): id is string => typeof id === "string")
+  const tagIds = Array.isArray(body.tagIds)
+    ? body.tagIds.filter((id: unknown): id is string => typeof id === "string")
     : [];
 
-  if (!targetId) {
+  if (tagIds.length < 2) {
     return NextResponse.json(
-      { error: "Chybí cílový štítek." },
+      { error: "Vyber aspoň dva štítky ke sloučení." },
       { status: 400 },
     );
   }
 
   try {
-    const tag = await mergeTags(targetId, sourceIds);
+    const tag = await mergeTags(tagIds);
     return NextResponse.json({
       tag: {
         id: tag.id,
@@ -33,9 +32,10 @@ export async function POST(req: Request) {
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Sloučení selhalo";
-    const status = message.includes("nenalezen") || message.includes("neexistuje")
-      ? 404
-      : 400;
+    const status =
+      message.includes("nenalezen") || message.includes("neexistuje")
+        ? 404
+        : 400;
     return NextResponse.json({ error: message }, { status });
   }
 }
