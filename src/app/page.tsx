@@ -7,6 +7,7 @@ import {
   normalizeStoredTagNames,
   pruneUnusedTags,
 } from "@/lib/recipes";
+import { parseRecipeSort } from "@/lib/recipe-sort";
 import { parseRecipeView } from "@/lib/recipe-view";
 import { HomeClient } from "@/components/recipes/home-client";
 
@@ -17,6 +18,9 @@ export default async function HomePage() {
   const cookieStore = await cookies();
   const initialView = parseRecipeView(
     cookieStore.get("recepty-recipe-view")?.value,
+  );
+  const initialSort = parseRecipeSort(
+    cookieStore.get("recepty-recipe-sort")?.value,
   );
 
   await normalizeStoredTagNames();
@@ -35,6 +39,7 @@ export default async function HomePage() {
         id: r.id,
         title: r.title,
         photoPath: r.photoPath,
+        updatedAt: r.updatedAt.toISOString(),
         isFavorite: r.isFavorite,
         tags: r.tags.map((t) => t.tag),
         ingredientNames: r.ingredients.map((i) => i.name),
@@ -42,6 +47,7 @@ export default async function HomePage() {
       tags={tags}
       recent={recent}
       initialView={initialView}
+      initialSort={initialSort}
       isAdmin={session?.user?.role === "ADMIN"}
       isLoggedIn={Boolean(session?.user)}
     />

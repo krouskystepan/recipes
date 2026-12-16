@@ -52,17 +52,32 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.id = user.id!;
         token.role = user.role;
         token.lastSeenTouch = Date.now();
-      } else if (typeof token.id === "string") {
-        token.lastSeenTouch = touchUserSeen(
-          token.id,
-          typeof token.lastSeenTouch === "number"
-            ? token.lastSeenTouch
-            : undefined,
-        );
+        return token;
       }
+
+      if (typeof token.id !== "string") return token;
+
+      // Keep role/active in sync with DB (admin promotions/demotions, deactivation).
+      const dbUser = await prisma.user.findUnique({
+        where: { id: token.id },
+        select: { role: true, active: true },
+      });
+      if (!dbUser || !dbUser.active) {
+        return null;
+      }
+      token.role = dbUser.role;
+      token.lastSeenTouch = touchUserSeen(
+        token.id,
+        typeof token.lastSeenTouch === "number"
+          ? token.lastSeenTouch
+          : undefined,
+      );
       return token;
     },
     async session({ session, token }) {
+      if (!token.id || !token.role) {
+        return session;
+      }
       if (session.user) {
         session.user.id = token.id;
         session.user.role = token.role;

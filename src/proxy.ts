@@ -97,16 +97,15 @@ export async function proxy(req: NextRequest) {
 
   const token = await readToken(req);
 
-  if (!token) {
+  if (!token?.id) {
     const url = req.nextUrl.clone();
     url.pathname = "/login";
     url.searchParams.set("callbackUrl", pathname);
     return clearSessionCookies(NextResponse.redirect(url));
   }
 
-  if (pathname.startsWith("/admin") && token.role !== "ADMIN") {
-    return NextResponse.redirect(new URL("/", req.url));
-  }
+  // Role checks belong in pages/API via auth() (refreshes JWT from DB).
+  // Do not gate /admin on the cookie role alone — it stays stale until re-login.
 
   return NextResponse.next();
 }

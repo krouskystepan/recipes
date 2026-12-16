@@ -245,11 +245,13 @@ export function BackupImportButton({ existingRecipes = [] }: Props) {
         type="button"
         variant="outline"
         size="sm"
+        aria-label="Import zálohy"
+        title="Import zálohy"
         onClick={() => setOpen(true)}
       >
         <Upload className="h-4 w-4" />
+        <span className="hidden min-[400px]:inline sm:hidden">Import</span>
         <span className="hidden sm:inline">Import zálohy</span>
-        <span className="sm:hidden">Import</span>
       </Button>
 
       {open ? (

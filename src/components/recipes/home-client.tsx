@@ -9,7 +9,9 @@ import {
   Heart,
   X,
   LayoutList,
-  LayoutGrid
+  LayoutGrid,
+  ArrowDownAZ,
+  Clock
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Input } from '@/components/ui/input'
@@ -18,6 +20,14 @@ import { BackupImportButton } from '@/components/recipes/backup-import-button'
 import { RecipePhoto } from '@/components/recipes/recipe-photo'
 import { TagFilter } from '@/components/recipes/tag-filter'
 import { downloadFromApi } from '@/lib/download'
+import {
+  RECIPE_SORT_EVENT,
+  RECIPE_SORT_KEY,
+  readRecipeSort,
+  syncRecipeSortCookie,
+  writeRecipeSort,
+  type RecipeSort
+} from '@/lib/recipe-sort'
 import {
   RECIPE_VIEW_EVENT,
   RECIPE_VIEW_KEY,
@@ -41,6 +51,18 @@ function subscribeRecipeView(onStoreChange: () => void) {
   }
 }
 
+function subscribeRecipeSort(onStoreChange: () => void) {
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === RECIPE_SORT_KEY || e.key === null) onStoreChange()
+  }
+  window.addEventListener('storage', onStorage)
+  window.addEventListener(RECIPE_SORT_EVENT, onStoreChange)
+  return () => {
+    window.removeEventListener('storage', onStorage)
+    window.removeEventListener(RECIPE_SORT_EVENT, onStoreChange)
+  }
+}
+
 function subscribeOnline(onStoreChange: () => void) {
   window.addEventListener('online', onStoreChange)
   window.addEventListener('offline', onStoreChange)
@@ -56,6 +78,7 @@ type RecipeItem = {
   id: string
   title: string
   photoPath: string | null
+  updatedAt?: string
   isFavorite?: boolean
   tags: Array<{ tag: Tag } | Tag>
   ingredientNames?: string[]
@@ -126,6 +149,7 @@ export function HomeClient({
   tags,
   recent,
   initialView = 'list',
+  initialSort = 'updated',
   isAdmin = false,
   isLoggedIn = false
 }: {
@@ -133,6 +157,7 @@ export function HomeClient({
   tags: Tag[]
   recent: Recent[]
   initialView?: RecipeView
+  initialSort?: RecipeSort
   isAdmin?: boolean
   isLoggedIn?: boolean
 }) {
@@ -155,10 +180,16 @@ export function HomeClient({
     readRecipeView,
     () => initialView
   )
+  const sort = useSyncExternalStore(
+    subscribeRecipeSort,
+    readRecipeSort,
+    () => initialSort
+  )
 
-  // Keep cookie in sync so the next SSR render matches localStorage (no flash).
+  // Keep cookies in sync so the next SSR render matches localStorage (no flash).
   useEffect(() => {
     syncRecipeViewCookie()
+    syncRecipeSortCookie()
   }, [])
 
   // Reset optimistic recent removals when server data refreshes.
@@ -185,6 +216,7 @@ export function HomeClient({
         id: r.id,
         title: r.title,
         photoPath: r.photoPath,
+        updatedAt: r.updatedAt,
         tags: normalizeTags(r),
         isFavorite: r.isFavorite,
         ingredientNames: r.ingredientNames ?? []
@@ -207,6 +239,7 @@ export function HomeClient({
           id: c.id,
           title: c.title,
           photoPath: c.photoPath,
+          updatedAt: c.updatedAt,
           isFavorite: c.isFavorite,
           tags: c.tags,
           ingredientNames: c.ingredientNames
@@ -250,11 +283,25 @@ export function HomeClient({
   }, [recipes, q, favoritesOnly])
 
   const filtered = useMemo(() => {
-    if (!selectedTags.length) return matchesSearchAndFavorites
-    return matchesSearchAndFavorites.filter((r) =>
-      selectedTags.every((s) => recipeHasTag(r, s))
-    )
-  }, [matchesSearchAndFavorites, selectedTags])
+    const base = !selectedTags.length
+      ? matchesSearchAndFavorites
+      : matchesSearchAndFavorites.filter((r) =>
+          selectedTags.every((s) => recipeHasTag(r, s))
+        )
+    const list = [...base]
+    if (sort === 'title') {
+      list.sort((a, b) =>
+        a.title.localeCompare(b.title, 'cs', { sensitivity: 'base' })
+      )
+    } else {
+      list.sort((a, b) => {
+        const ta = a.updatedAt ? Date.parse(a.updatedAt) : 0
+        const tb = b.updatedAt ? Date.parse(b.updatedAt) : 0
+        return tb - ta || a.title.localeCompare(b.title, 'cs', { sensitivity: 'base' })
+      })
+    }
+    return list
+  }, [matchesSearchAndFavorites, selectedTags, sort])
 
   const tagsWithCounts = useMemo(() => {
     return tags
@@ -323,7 +370,7 @@ export function HomeClient({
       )}
 
       <section className="space-y-4">
-        <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h1 className="font-display text-3xl text-foreground">Recepty</h1>
             <p className="text-muted-foreground">
@@ -353,8 +400,10 @@ export function HomeClient({
                   }}
                 >
                   <Download className="h-4 w-4" />
+                  <span className="hidden min-[400px]:inline sm:hidden">
+                    Záloha
+                  </span>
                   <span className="hidden sm:inline">Záloha ZIP</span>
-                  <span className="sm:hidden">Záloha</span>
                 </Button>
               </>
             )}
@@ -380,51 +429,89 @@ export function HomeClient({
           showFavorites={isLoggedIn}
           favoritesOnly={favoritesOnly}
           onFavoritesChange={setFavoritesOnly}
+          tools={
+            <>
+              <div
+                role="group"
+                aria-label="Řazení receptů"
+                className="inline-flex h-10 w-full min-w-0 items-stretch rounded-lg border border-border bg-muted/60 p-0.5 min-[480px]:w-auto"
+              >
+                <button
+                  type="button"
+                  aria-label="Abecedně"
+                  title="Abecedně"
+                  aria-pressed={sort === 'title'}
+                  onClick={() => writeRecipeSort('title')}
+                  className={cn(
+                    'inline-flex flex-1 items-center justify-center rounded-md px-2.5 transition min-[480px]:flex-none',
+                    sort === 'title'
+                      ? 'bg-card text-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  <ArrowDownAZ className="size-4" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Podle úpravy"
+                  title="Naposledy upravené"
+                  aria-pressed={sort === 'updated'}
+                  onClick={() => writeRecipeSort('updated')}
+                  className={cn(
+                    'inline-flex flex-1 items-center justify-center rounded-md px-2.5 transition min-[480px]:flex-none',
+                    sort === 'updated'
+                      ? 'bg-card text-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  <Clock className="size-4" />
+                </button>
+              </div>
+              <div
+                role="group"
+                aria-label="Zobrazení receptů"
+                className="inline-flex h-10 w-full min-w-0 items-stretch rounded-lg border border-border bg-muted/60 p-0.5 min-[480px]:w-auto"
+              >
+                <button
+                  type="button"
+                  aria-label="Seznam"
+                  aria-pressed={view === 'list'}
+                  onClick={() => writeRecipeView('list')}
+                  className={cn(
+                    'inline-flex flex-1 items-center justify-center rounded-md px-2.5 transition min-[480px]:flex-none',
+                    view === 'list'
+                      ? 'bg-card text-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  <LayoutList className="size-4" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Dlaždice"
+                  aria-pressed={view === 'tiles'}
+                  onClick={() => writeRecipeView('tiles')}
+                  className={cn(
+                    'inline-flex flex-1 items-center justify-center rounded-md px-2.5 transition min-[480px]:flex-none',
+                    view === 'tiles'
+                      ? 'bg-card text-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  <LayoutGrid className="size-4" />
+                </button>
+              </div>
+            </>
+          }
         >
-          <div className="flex gap-2">
-            <div className="relative min-w-0 flex-1">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                className="pl-9"
-                placeholder="Hledat název nebo surovinu…"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-              />
-            </div>
-            <div
-              role="group"
-              aria-label="Zobrazení receptů"
-              className="inline-flex h-10 shrink-0 items-stretch rounded-lg border border-border bg-muted/60 p-0.5"
-            >
-              <button
-                type="button"
-                aria-label="Seznam"
-                aria-pressed={view === 'list'}
-                onClick={() => writeRecipeView('list')}
-                className={cn(
-                  'inline-flex items-center justify-center rounded-md px-2.5 transition',
-                  view === 'list'
-                    ? 'bg-card text-foreground shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground'
-                )}
-              >
-                <LayoutList className="size-4" />
-              </button>
-              <button
-                type="button"
-                aria-label="Dlaždice"
-                aria-pressed={view === 'tiles'}
-                onClick={() => writeRecipeView('tiles')}
-                className={cn(
-                  'inline-flex items-center justify-center rounded-md px-2.5 transition',
-                  view === 'tiles'
-                    ? 'bg-card text-foreground shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground'
-                )}
-              >
-                <LayoutGrid className="size-4" />
-              </button>
-            </div>
+          <div className="relative min-w-0">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              className="pl-9"
+              placeholder="Hledat název nebo surovinu…"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+            />
           </div>
         </TagFilter>
 
@@ -433,7 +520,7 @@ export function HomeClient({
             <p className="text-muted-foreground">Žádné recepty k zobrazení.</p>
           </div>
         ) : view === 'tiles' ? (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:grid-cols-3">
             {filtered.map((recipe) => {
               const recipeTags = normalizeTags(recipe)
               return (
@@ -446,11 +533,11 @@ export function HomeClient({
                   <RecipePhoto
                     title={recipe.title}
                     photoPath={recipe.photoPath}
-                    className="aspect-square"
+                    className="aspect-[16/10] min-[480px]:aspect-square"
                     initialsClassName="text-2xl sm:text-3xl"
                   />
-                  <div className="space-y-1.5 p-2.5 sm:p-3">
-                    <h3 className="flex min-w-0 items-center gap-1.5 text-sm font-medium sm:text-base">
+                  <div className="space-y-1.5 p-3">
+                    <h3 className="flex min-w-0 items-center gap-1.5 text-base font-medium">
                       <span className="truncate group-hover:text-primary">
                         {recipe.title}
                       </span>

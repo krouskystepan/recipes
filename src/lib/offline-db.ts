@@ -9,6 +9,7 @@ type CachedListItem = {
   id: string;
   title: string;
   photoPath: string | null;
+  updatedAt?: string;
   tags: Array<{ name: string; slug: string }>;
   isFavorite?: boolean;
   ingredientNames?: string[];
@@ -45,6 +46,7 @@ export async function cacheRecipeList(
     id: string;
     title: string;
     photoPath: string | null;
+    updatedAt?: string;
     tags: Array<{ name: string; slug: string }>;
     isFavorite?: boolean;
     ingredientNames?: string[];
