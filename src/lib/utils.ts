@@ -14,6 +14,34 @@ export function formatCzechDate(date: Date | string) {
   });
 }
 
+export function formatCzechDateTime(date: Date | string) {
+  const d = typeof date === "string" ? new Date(date) : date;
+  return d.toLocaleString("cs-CZ", {
+    day: "numeric",
+    month: "numeric",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+/** Short relative time in Czech for admin activity timestamps. */
+export function formatRelativeCs(date: Date | string | null | undefined) {
+  if (!date) return "nikdy";
+  const d = typeof date === "string" ? new Date(date) : date;
+  if (Number.isNaN(d.getTime())) return "nikdy";
+
+  const diffSec = Math.round((d.getTime() - Date.now()) / 1000);
+  const abs = Math.abs(diffSec);
+  const rtf = new Intl.RelativeTimeFormat("cs", { numeric: "auto" });
+
+  if (abs < 60) return rtf.format(Math.round(diffSec / 1), "second");
+  if (abs < 3600) return rtf.format(Math.round(diffSec / 60), "minute");
+  if (abs < 86400) return rtf.format(Math.round(diffSec / 3600), "hour");
+  if (abs < 86400 * 30) return rtf.format(Math.round(diffSec / 86400), "day");
+  return formatCzechDateTime(d);
+}
+
 /** Czech plural: 1 recept, 2–4 recepty, 5+ / 0 / 11–14 receptů (also 21 recept, 22 recepty…). */
 export function pluralizeCs(
   count: number,

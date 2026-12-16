@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { auth } from "@/lib/auth";
+import { adminUserSelect, toAdminUserDto } from "@/lib/admin-users";
 import { prisma } from "@/lib/db";
 
 type Params = { params: Promise<{ id: string }> };
@@ -84,15 +85,9 @@ export async function PATCH(req: Request, { params }: Params) {
     const user = await prisma.user.update({
       where: { id },
       data,
-      select: {
-        id: true,
-        username: true,
-        name: true,
-        role: true,
-        active: true,
-      },
+      select: adminUserSelect,
     });
-    return NextResponse.json(user);
+    return NextResponse.json(toAdminUserDto(user));
   } catch {
     return NextResponse.json({ error: "Uživatel nenalezen." }, { status: 404 });
   }

@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { auth } from "@/lib/auth";
+import {
+  adminUserSelect,
+  listAdminUsers,
+  toAdminUserDto,
+} from "@/lib/admin-users";
 import { prisma } from "@/lib/db";
 
 function normalizeUsername(value: string) {
@@ -13,19 +18,7 @@ export async function GET() {
     return NextResponse.json({ error: "Zakázáno" }, { status: 403 });
   }
 
-  const users = await prisma.user.findMany({
-    orderBy: { createdAt: "asc" },
-    select: {
-      id: true,
-      username: true,
-      name: true,
-      role: true,
-      active: true,
-      createdAt: true,
-    },
-  });
-
-  return NextResponse.json(users);
+  return NextResponse.json(await listAdminUsers());
 }
 
 export async function POST(req: Request) {
@@ -66,10 +59,14 @@ export async function POST(req: Request) {
   }
 
   const passwordHash = await bcrypt.hash(password, 12);
-  const user = await prisma.user.create({
+  const created = await prisma.user.create({
     data: { username, name, passwordHash, role, active: true },
-    select: { id: true, username: true, name: true, role: true, active: true },
+    select: { id: true },
+  });
+  const user = await prisma.user.findUniqueOrThrow({
+    where: { id: created.id },
+    select: adminUserSelect,
   });
 
-  return NextResponse.json(user);
+  return NextResponse.json(toAdminUserDto(user));
 }

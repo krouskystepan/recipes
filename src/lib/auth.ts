@@ -1,6 +1,7 @@
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
+import { touchUserSeen } from "@/lib/admin-users";
 import { prisma } from "@/lib/db";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
@@ -27,6 +28,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const ok = await bcrypt.compare(password, user.passwordHash);
         if (!ok) return null;
 
+        const now = new Date();
+        await prisma.user.update({
+          where: { id: user.id },
+          data: { lastLoginAt: now, lastSeenAt: now },
+        });
+
         return {
           id: user.id,
           name: user.name,
@@ -44,6 +51,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (user) {
         token.id = user.id!;
         token.role = user.role;
+        token.lastSeenTouch = Date.now();
+      } else if (typeof token.id === "string") {
+        token.lastSeenTouch = touchUserSeen(
+          token.id,
+          typeof token.lastSeenTouch === "number"
+            ? token.lastSeenTouch
+            : undefined,
+        );
       }
       return token;
     },

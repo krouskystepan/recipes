@@ -7,17 +7,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
-import { cn } from "@/lib/utils";
+import type { AdminUserDto } from "@/lib/admin-users";
+import { cn, formatCzechDate, formatRelativeCs } from "@/lib/utils";
 
 type Role = "USER" | "ADMIN";
 
-type UserRow = {
-  id: string;
-  username: string;
-  name: string;
-  role: Role;
-  active: boolean;
-};
+type UserRow = AdminUserDto;
 
 const PASSWORD_ALPHABET =
   "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%";
@@ -413,6 +408,47 @@ export function UsersAdmin({ initial }: { initial: UserRow[] }) {
                     <p className="font-mono text-sm text-muted-foreground">
                       {u.username}
                     </p>
+                    <dl className="mt-2 grid gap-1 text-xs text-muted-foreground sm:grid-cols-2">
+                      <div>
+                        <dt className="inline text-muted-foreground/80">
+                          Účet vytvořen:{" "}
+                        </dt>
+                        <dd className="inline text-foreground/90">
+                          {formatCzechDate(u.createdAt)}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="inline text-muted-foreground/80">
+                          Poslední přihlášení:{" "}
+                        </dt>
+                        <dd
+                          className="inline text-foreground/90"
+                          title={u.lastLoginAt ?? undefined}
+                        >
+                          {formatRelativeCs(u.lastLoginAt)}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="inline text-muted-foreground/80">
+                          Naposledy aktivní:{" "}
+                        </dt>
+                        <dd
+                          className="inline text-foreground/90"
+                          title={u.lastSeenAt ?? undefined}
+                        >
+                          {formatRelativeCs(u.lastSeenAt)}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="inline text-muted-foreground/80">
+                          Aktivita:{" "}
+                        </dt>
+                        <dd className="inline text-foreground/90">
+                          {u.recipesCreated} receptů · {u.favoritesCount}{" "}
+                          oblíbených · {u.visitsCount} návštěv
+                        </dd>
+                      </div>
+                    </dl>
                   </div>
                   <div className="flex flex-wrap gap-2 sm:justify-end">
                     <Button

@@ -18,5 +18,7 @@ declare module "next-auth/jwt" {
   interface JWT {
     id: string;
     role: Role;
+    /** Throttle marker for lastSeenAt updates (ms since epoch). */
+    lastSeenTouch?: number;
   }
 }
