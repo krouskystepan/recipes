@@ -251,37 +251,47 @@ export async function mergeTags(tagIds: string[]) {
   });
 }
 
+function recipeContentFromImport(data: RecipeImport, userId: string) {
+  return {
+    title: data.title.trim(),
+    basePortions: data.basePortions ?? 1,
+    portionLabel: data.portionLabel || "porcí",
+    notes: data.notes ?? "",
+    updatedById: userId,
+    ingredients: {
+      create: (data.ingredients ?? []).map((ing, i) => ({
+        sortOrder: i,
+        amount: ing.amount ?? null,
+        unit: ing.unit ?? null,
+        name: ing.name.trim(),
+        scalable: ing.scalable ?? ing.amount != null,
+      })),
+    },
+    steps: {
+      create: (data.steps ?? [])
+        .filter((s) => s.trim())
+        .map((text, i) => ({
+          sortOrder: i,
+          text: text.trim(),
+        })),
+    },
+  };
+}
+
 export async function createRecipeFromImport(
   data: RecipeImport,
   userId: string,
+  opts?: { id?: string },
 ) {
   const tags = await ensureTags(data.tags ?? []);
+  const content = recipeContentFromImport(data, userId);
+  const preserveId = opts?.id?.trim() || data.id?.trim() || undefined;
 
   const recipe = await prisma.recipe.create({
     data: {
-      title: data.title.trim(),
-      basePortions: data.basePortions ?? 1,
-      portionLabel: data.portionLabel || "porcí",
-      notes: data.notes ?? "",
+      ...(preserveId ? { id: preserveId } : {}),
+      ...content,
       createdById: userId,
-      updatedById: userId,
-      ingredients: {
-        create: (data.ingredients ?? []).map((ing, i) => ({
-          sortOrder: i,
-          amount: ing.amount ?? null,
-          unit: ing.unit ?? null,
-          name: ing.name.trim(),
-          scalable: ing.scalable ?? ing.amount != null,
-        })),
-      },
-      steps: {
-        create: (data.steps ?? [])
-          .filter((s) => s.trim())
-          .map((text, i) => ({
-            sortOrder: i,
-            text: text.trim(),
-          })),
-      },
       tags: {
         create: tags.map((t) => ({ tagId: t.id })),
       },
@@ -293,8 +303,43 @@ export async function createRecipeFromImport(
   return recipe;
 }
 
+export async function updateRecipeFromImport(
+  id: string,
+  data: RecipeImport,
+  userId: string,
+) {
+  const existing = await prisma.recipe.findUnique({ where: { id } });
+  if (!existing) return null;
+
+  const tags = await ensureTags(data.tags ?? []);
+  const content = recipeContentFromImport(data, userId);
+
+  await prisma.$transaction([
+    prisma.ingredient.deleteMany({ where: { recipeId: id } }),
+    prisma.step.deleteMany({ where: { recipeId: id } }),
+    prisma.recipeTag.deleteMany({ where: { recipeId: id } }),
+    prisma.recipe.update({
+      where: { id },
+      data: {
+        ...content,
+        tags: {
+          create: tags.map((t) => ({ tagId: t.id })),
+        },
+      },
+    }),
+  ]);
+
+  await pruneUnusedTags();
+
+  return prisma.recipe.findUnique({
+    where: { id },
+    include: recipeInclude,
+  });
+}
+
 export function recipeToExport(recipe: RecipeFull) {
   return {
+    id: recipe.id,
     title: recipe.title,
     basePortions: recipe.basePortions,
     portionLabel: recipe.portionLabel,

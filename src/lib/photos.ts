@@ -55,3 +55,14 @@ export async function deleteRecipePhoto(photoPath: string | null | undefined) {
     // ignore missing file
   }
 }
+
+/** Save photo bytes onto a recipe (replaces any existing photo). */
+export async function attachRecipePhoto(
+  recipeId: string,
+  buffer: Buffer,
+  mimeType: string,
+  previousPhotoPath?: string | null,
+) {
+  await deleteRecipePhoto(previousPhotoPath);
+  return processAndSaveRecipePhoto(recipeId, buffer, mimeType);
+}

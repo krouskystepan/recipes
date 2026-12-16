@@ -8,7 +8,7 @@ Webová aplikace na recepty (čeština). Next.js + SQLite + Auth.js, běží na 
 - Recepty s porcemi (¼–4×), jednotkami, štítky, oblíbenými, naposledy otevřenými
 - Hledání podle názvu i surovin
 - Tisk receptu
-- Import JSON (ChatGPT prompt v UI) a export/záloha JSON
+- Import JSON (ChatGPT prompt v UI) a export/záloha ZIP (recepty + fotky); admin může importovat celou zálohu (párování podle id, u starých záloh doplnění id)
 - Volitelná fotka (max 10 MB → WebP)
 - Offline čtení dříve otevřených receptů (PWA + IndexedDB)
 - Změna vlastního hesla (`/ucet`)
@@ -65,7 +65,7 @@ server {
   listen 80;
   listen [::]:80;
   server_name recipes.krouskystepan.com;
-  client_max_body_size 12m;
+  client_max_body_size 50m;
 
   location / {
     proxy_pass http://127.0.0.1:3003;
@@ -87,7 +87,8 @@ sudo certbot --nginx -d recipes.krouskystepan.com
 
 1. Zkopíruj `data/dev.db` (nebo aktuální SQLite soubor)
 2. Zkopíruj složku `uploads/`
-3. Volitelně stáhni JSON přes tlačítko **Záloha JSON** v aplikaci (bez fotek)
+3. Volitelně stáhni ZIP přes tlačítko **Záloha ZIP** (obsahuje `recipes.json` + `photos/`)
+4. Obnovení ze zálohy: admin → **Import zálohy** (ZIP včetně fotek; párování podle `id`, u starých záloh bez `id` podle názvu)
 
 ## Skripty
 

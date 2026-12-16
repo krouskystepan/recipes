@@ -21,6 +21,8 @@ export const ingredientSchema = z.object({
 });
 
 export const recipeImportSchema = z.object({
+  /** Present in ZIP/JSON backups; optional for ChatGPT paste and legacy backups. */
+  id: z.string().min(1).optional(),
   title: z.string().min(1),
   basePortions: z.preprocess((value) => {
     if (typeof value === "string") {
@@ -42,6 +44,8 @@ export const recipeImportSchema = z.object({
   ingredients: z.array(ingredientSchema).default([]),
   steps: z.array(z.string()).default([]),
   notes: z.string().optional().default(""),
+  /** Relative path inside a ZIP backup (`photos/….webp`); ignored for plain JSON create. */
+  photoFile: z.string().optional(),
 });
 
 export const recipeImportArraySchema = z.union([

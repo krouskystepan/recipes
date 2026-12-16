@@ -205,7 +205,7 @@ export function RecipeDetail({
                 {isAdmin && (
                   <Button asChild variant="outline" size="sm">
                     <a href={`/api/export/${recipe.id}`}>
-                      <Download className="h-4 w-4" /> JSON
+                      <Download className="h-4 w-4" /> ZIP
                     </a>
                   </Button>
                 )}

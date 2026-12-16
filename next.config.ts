@@ -3,8 +3,9 @@ import type { NextConfig } from 'next'
 const nextConfig: NextConfig = {
   experimental: {
     serverActions: {
-      bodySizeLimit: '12mb'
-    }
+      bodySizeLimit: '50mb'
+    },
+    proxyClientMaxBodySize: '50mb'
   },
   turbopack: {
     rules: {

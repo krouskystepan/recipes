@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { recipeInclude, recipeToExport } from "@/lib/recipes";
+import { buildRecipesBackupZip } from "@/lib/backup";
+import { recipeInclude } from "@/lib/recipes";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -24,7 +25,7 @@ export async function GET(_req: Request, { params }: Params) {
     return NextResponse.json({ error: "Nenalezeno" }, { status: 404 });
   }
 
-  const payload = recipeToExport(recipe);
+  const zip = await buildRecipesBackupZip([recipe]);
   const slug = recipe.title
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
@@ -32,10 +33,10 @@ export async function GET(_req: Request, { params }: Params) {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 
-  return new NextResponse(JSON.stringify(payload, null, 2), {
+  return new NextResponse(new Uint8Array(zip), {
     headers: {
-      "Content-Type": "application/json; charset=utf-8",
-      "Content-Disposition": `attachment; filename="recept-${slug || id}.json"`,
+      "Content-Type": "application/zip",
+      "Content-Disposition": `attachment; filename="recept-${slug || id}.zip"`,
     },
   });
 }

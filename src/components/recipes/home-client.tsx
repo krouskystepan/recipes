@@ -7,6 +7,7 @@ import { Search, Download, Heart, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
+import { BackupImportButton } from '@/components/recipes/backup-import-button'
 import { RecipePhoto } from '@/components/recipes/recipe-photo'
 import { TagFilter } from '@/components/recipes/tag-filter'
 import { cn, formatRecipeCount, tagChipClass } from '@/lib/utils'
@@ -277,13 +278,21 @@ export function HomeClient({
           </div>
           <div className="flex flex-wrap gap-2">
             {isAdmin && (
-              <Button asChild variant="outline" size="sm">
-                <a href="/api/export">
-                  <Download className="h-4 w-4" />
-                  <span className="hidden sm:inline">Záloha JSON</span>
-                  <span className="sm:hidden">Záloha</span>
-                </a>
-              </Button>
+              <>
+                <BackupImportButton
+                  existingRecipes={recipes.map((r) => ({
+                    id: r.id,
+                    title: r.title,
+                  }))}
+                />
+                <Button asChild variant="outline" size="sm">
+                  <a href="/api/export">
+                    <Download className="h-4 w-4" />
+                    <span className="hidden sm:inline">Záloha ZIP</span>
+                    <span className="sm:hidden">Záloha</span>
+                  </a>
+                </Button>
+              </>
             )}
             <Button asChild size="sm">
               <Link

@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { recipeInclude, recipeToExport } from "@/lib/recipes";
+import { buildRecipesBackupZip } from "@/lib/backup";
+import { recipeInclude } from "@/lib/recipes";
 
 export async function GET() {
   const session = await auth();
@@ -17,14 +18,13 @@ export async function GET() {
     orderBy: { title: "asc" },
   });
 
-  const payload = recipes.map(recipeToExport);
+  const zip = await buildRecipesBackupZip(recipes);
   const date = new Date().toISOString().slice(0, 10);
-  const body = JSON.stringify(payload, null, 2);
 
-  return new NextResponse(body, {
+  return new NextResponse(new Uint8Array(zip), {
     headers: {
-      "Content-Type": "application/json; charset=utf-8",
-      "Content-Disposition": `attachment; filename="recepty-backup-${date}.json"`,
+      "Content-Type": "application/zip",
+      "Content-Disposition": `attachment; filename="recepty-backup-${date}.zip"`,
     },
   });
 }
