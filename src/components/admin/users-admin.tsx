@@ -6,17 +6,23 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
 import type { AdminUserDto } from "@/lib/admin-users";
 import { cn, formatCzechDate, formatRelativeCs } from "@/lib/utils";
 
 type Role = "USER" | "EDITOR" | "ADMIN";
 type UserRow = AdminUserDto;
 
-const ROLE_OPTIONS: { value: Role; label: string }[] = [
+const ROLE_OPTIONS = [
   { value: "USER", label: "Uživatel" },
   { value: "EDITOR", label: "Editor" },
   { value: "ADMIN", label: "Admin" },
-];
+] as const;
+
+function parseRole(value: string): Role {
+  if (value === "EDITOR" || value === "ADMIN") return value;
+  return "USER";
+}
 
 function roleLabel(role: Role) {
   if (role === "ADMIN") return "Admin";
@@ -38,61 +44,6 @@ function generatePassword(length = 12) {
   crypto.getRandomValues(bytes);
   return Array.from(bytes, (b) => PASSWORD_ALPHABET[b % PASSWORD_ALPHABET.length]).join(
     "",
-  );
-}
-
-function RoleToggle({
-  value,
-  onChange,
-  size = "md",
-  disabled = false,
-}: {
-  value: Role;
-  onChange?: (role: Role) => void;
-  size?: "sm" | "md";
-  disabled?: boolean;
-}) {
-  return (
-    <div
-      role="group"
-      aria-label="Role"
-      className={cn(
-        "inline-flex max-w-full flex-wrap items-stretch rounded-lg border border-border bg-muted/60 p-0.5",
-        size === "sm" && "min-h-8 text-xs",
-        size === "md" && "min-h-10 text-sm",
-        disabled && "pointer-events-none",
-      )}
-    >
-      {ROLE_OPTIONS.map((opt) => {
-        const active = value === opt.value;
-        return (
-          <button
-            key={opt.value}
-            type="button"
-            disabled={disabled}
-            onClick={() => onChange?.(opt.value)}
-            className={cn(
-              "rounded-md px-2.5 font-medium transition",
-              size === "md" && "px-3",
-              active &&
-                opt.value === "ADMIN" &&
-                "bg-accent-berry text-white shadow-sm",
-              active &&
-                opt.value === "EDITOR" &&
-                "bg-accent-herb text-white shadow-sm",
-              active &&
-                opt.value === "USER" &&
-                "bg-accent-sky text-white shadow-sm",
-              !active && "text-muted-foreground",
-              !disabled && !active && "hover:text-foreground",
-              disabled && "cursor-default",
-            )}
-          >
-            {opt.label}
-          </button>
-        );
-      })}
-    </div>
   );
 }
 
@@ -307,11 +258,14 @@ export function UsersAdmin({ initial }: { initial: UserRow[] }) {
           </div>
           <div className="flex flex-col gap-1.5">
             <div className="flex h-5 items-center">
-              <Label>Role</Label>
+              <Label htmlFor="new-user-role">Role</Label>
             </div>
-            <div className="flex h-10 items-center">
-              <RoleToggle value={role} onChange={setRole} />
-            </div>
+            <Select
+              id="new-user-role"
+              value={role}
+              onChange={(next) => setRole(parseRole(next))}
+              options={[...ROLE_OPTIONS]}
+            />
           </div>
         </div>
         <Button type="submit">Přidat</Button>
@@ -352,11 +306,13 @@ export function UsersAdmin({ initial }: { initial: UserRow[] }) {
                     </div>
                   </div>
                   <div className="flex flex-col gap-1.5">
-                    <Label>Role</Label>
-                    <RoleToggle
+                    <Label htmlFor={`edit-role-${u.id}`}>Role</Label>
+                    <Select
+                      id={`edit-role-${u.id}`}
                       value={editRole}
-                      onChange={setEditRole}
-                      size="sm"
+                      onChange={(next) => setEditRole(parseRole(next))}
+                      options={[...ROLE_OPTIONS]}
+                      className="max-w-xs"
                     />
                   </div>
                   <div className="flex flex-wrap gap-2">
