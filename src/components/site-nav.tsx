@@ -43,6 +43,9 @@ export function SiteNav({ userName, isAdmin, signOutAction }: Props) {
         <Link href="/recepty/novy" className={linkClass}>
           Nový recept
         </Link>
+        <Link href="/stitky" className={linkClass}>
+          Štítky
+        </Link>
         {isAdmin && (
           <Link href="/admin/uzivatele" className={linkClass}>
             Uživatelé
@@ -91,6 +94,13 @@ export function SiteNav({ userName, isAdmin, signOutAction }: Props) {
               onClick={() => setOpen(false)}
             >
               Nový recept
+            </Link>
+            <Link
+              href="/stitky"
+              className={linkClass}
+              onClick={() => setOpen(false)}
+            >
+              Štítky
             </Link>
             {isAdmin && (
               <Link
