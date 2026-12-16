@@ -3,12 +3,14 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Download, Pencil, Printer } from "lucide-react";
+import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PortionControls } from "@/components/recipes/portion-controls";
 import { FavoriteButton } from "@/components/recipes/favorite-button";
 import { DeleteRecipeButton } from "@/components/recipes/delete-recipe-button";
 import { RecipePhoto } from "@/components/recipes/recipe-photo";
+import { downloadFromApi } from "@/lib/download";
 import { cacheRecipeDetail, getCachedRecipe } from "@/lib/offline-db";
 import type { RecipeDetailData } from "@/lib/recipe-types";
 import { formatCzechDate, tagChipClass } from "@/lib/utils";
@@ -203,10 +205,20 @@ export function RecipeDetail({
               <>
                 <FavoriteButton recipeId={recipe.id} initial={initialFavorite} />
                 {isAdmin && (
-                  <Button asChild variant="outline" size="sm">
-                    <a href={`/api/export/${recipe.id}`}>
-                      <Download className="h-4 w-4" /> ZIP
-                    </a>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      void downloadFromApi(
+                        `/api/export/${recipe.id}`,
+                        `recept-${recipe.id}.zip`,
+                      ).catch(() => {
+                        toast.error("Export se nepodařilo stáhnout.");
+                      });
+                    }}
+                  >
+                    <Download className="h-4 w-4" /> ZIP
                   </Button>
                 )}
                 <Button asChild variant="outline" size="sm">

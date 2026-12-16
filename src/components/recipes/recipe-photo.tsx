@@ -18,7 +18,7 @@ export function RecipePhoto({
         <img
           src={`/api/uploads/${photoPath}`}
           alt=""
-          className="absolute inset-0 h-full w-full object-cover object-center"
+          className="absolute inset-0 size-full object-cover object-center"
         />
       </div>
     );

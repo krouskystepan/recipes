@@ -1,17 +1,54 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Search, Download, Heart, X } from 'lucide-react'
+import {
+  Search,
+  Download,
+  Heart,
+  X,
+  LayoutList,
+  LayoutGrid
+} from 'lucide-react'
 import { toast } from 'sonner'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { BackupImportButton } from '@/components/recipes/backup-import-button'
 import { RecipePhoto } from '@/components/recipes/recipe-photo'
 import { TagFilter } from '@/components/recipes/tag-filter'
+import { downloadFromApi } from '@/lib/download'
+import {
+  RECIPE_VIEW_EVENT,
+  RECIPE_VIEW_KEY,
+  readRecipeView,
+  syncRecipeViewCookie,
+  writeRecipeView,
+  type RecipeView
+} from '@/lib/recipe-view'
 import { cn, formatRecipeCount, tagChipClass } from '@/lib/utils'
 import { cacheRecipeList, getCachedRecipeList } from '@/lib/offline-db'
+
+function subscribeRecipeView(onStoreChange: () => void) {
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === RECIPE_VIEW_KEY || e.key === null) onStoreChange()
+  }
+  window.addEventListener('storage', onStorage)
+  window.addEventListener(RECIPE_VIEW_EVENT, onStoreChange)
+  return () => {
+    window.removeEventListener('storage', onStorage)
+    window.removeEventListener(RECIPE_VIEW_EVENT, onStoreChange)
+  }
+}
+
+function subscribeOnline(onStoreChange: () => void) {
+  window.addEventListener('online', onStoreChange)
+  window.addEventListener('offline', onStoreChange)
+  return () => {
+    window.removeEventListener('online', onStoreChange)
+    window.removeEventListener('offline', onStoreChange)
+  }
+}
 
 type Tag = { id?: string; name: string; slug: string; count?: number }
 
@@ -88,12 +125,14 @@ export function HomeClient({
   initialRecipes,
   tags,
   recent,
+  initialView = 'list',
   isAdmin = false,
   isLoggedIn = false
 }: {
   initialRecipes: RecipeItem[]
   tags: Tag[]
   recent: Recent[]
+  initialView?: RecipeView
   isAdmin?: boolean
   isLoggedIn?: boolean
 }) {
@@ -101,9 +140,38 @@ export function HomeClient({
   const [q, setQ] = useState('')
   const [selectedTags, setSelectedTags] = useState<string[]>([])
   const [favoritesOnly, setFavoritesOnly] = useState(false)
-  const [recipes, setRecipes] = useState(initialRecipes)
-  const [recentItems, setRecentItems] = useState(recent)
-  const [offline, setOffline] = useState(false)
+  const [offlineRecipes, setOfflineRecipes] = useState<RecipeItem[] | null>(
+    null
+  )
+  const [dismissedRecentIds, setDismissedRecentIds] = useState<string[]>([])
+  const [recentSnapshot, setRecentSnapshot] = useState(recent)
+  const offline = useSyncExternalStore(
+    subscribeOnline,
+    () => !navigator.onLine,
+    () => false
+  )
+  const view = useSyncExternalStore(
+    subscribeRecipeView,
+    readRecipeView,
+    () => initialView
+  )
+
+  // Keep cookie in sync so the next SSR render matches localStorage (no flash).
+  useEffect(() => {
+    syncRecipeViewCookie()
+  }, [])
+
+  // Reset optimistic recent removals when server data refreshes.
+  if (recent !== recentSnapshot) {
+    setRecentSnapshot(recent)
+    setDismissedRecentIds([])
+  }
+
+  const recipes =
+    offline && offlineRecipes?.length ? offlineRecipes : initialRecipes
+  const recentItems = recent.filter(
+    (item) => !dismissedRecentIds.includes(item.recipe.id)
+  )
 
   // Soft-nav back from a recipe can reuse a stale RSC payload — refresh so
   // favorites + "Naposledy" match the server after visiting a recipe.
@@ -112,8 +180,6 @@ export function HomeClient({
   }, [router])
 
   useEffect(() => {
-    setRecipes(initialRecipes)
-    setRecentItems(recent)
     cacheRecipeList(
       initialRecipes.map((r) => ({
         id: r.id,
@@ -129,43 +195,33 @@ export function HomeClient({
     if (navigator.onLine) {
       fetch('/recepty/offline?id=_shell').catch(() => {})
     }
-  }, [initialRecipes, recent])
-
-  useEffect(() => {
-    function syncOnline() {
-      const isOffline = !navigator.onLine
-      setOffline(isOffline)
-      if (!isOffline) {
-        setRecipes(initialRecipes)
-        return
-      }
-      void getCachedRecipeList().then((cached) => {
-        if (cached.length) {
-          setRecipes(
-            cached.map((c) => ({
-              id: c.id,
-              title: c.title,
-              photoPath: c.photoPath,
-              isFavorite: c.isFavorite,
-              tags: c.tags,
-              ingredientNames: c.ingredientNames
-            }))
-          )
-        }
-      })
-    }
-    syncOnline()
-    window.addEventListener('online', syncOnline)
-    window.addEventListener('offline', syncOnline)
-    return () => {
-      window.removeEventListener('online', syncOnline)
-      window.removeEventListener('offline', syncOnline)
-    }
   }, [initialRecipes])
 
+  useEffect(() => {
+    if (!offline) return
+    let cancelled = false
+    void getCachedRecipeList().then((cached) => {
+      if (cancelled || !cached.length) return
+      setOfflineRecipes(
+        cached.map((c) => ({
+          id: c.id,
+          title: c.title,
+          photoPath: c.photoPath,
+          isFavorite: c.isFavorite,
+          tags: c.tags,
+          ingredientNames: c.ingredientNames
+        }))
+      )
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [offline])
+
   async function removeRecent(recipeId: string) {
-    const prev = recentItems
-    setRecentItems((list) => list.filter((item) => item.recipe.id !== recipeId))
+    setDismissedRecentIds((ids) =>
+      ids.includes(recipeId) ? ids : [...ids, recipeId]
+    )
     try {
       const res = await fetch(`/api/recipes/${recipeId}/visit`, {
         method: 'DELETE'
@@ -173,7 +229,7 @@ export function HomeClient({
       if (!res.ok) throw new Error()
       router.refresh()
     } catch {
-      setRecentItems(prev)
+      setDismissedRecentIds((ids) => ids.filter((id) => id !== recipeId))
       toast.error('Nepodařilo se odebrat z naposledy.')
     }
   }
@@ -240,19 +296,17 @@ export function HomeClient({
                 <RecipeLink
                   id={recipe.id}
                   offline={offline}
-                  className="group block rounded-xl border border-border bg-card shadow-sm transition hover:border-primary/40 hover:shadow-md"
+                  className="group block overflow-hidden rounded-xl border border-border bg-card shadow-sm transition-colors hover:bg-muted/50"
                 >
-                  <div className="overflow-hidden rounded-[0.7rem]">
-                    <RecipePhoto
-                      title={recipe.title}
-                      photoPath={recipe.photoPath}
-                      className="aspect-square"
-                      initialsClassName="text-2xl"
-                    />
-                    <p className="truncate px-2 py-2 pr-8 text-sm font-medium group-hover:text-primary">
-                      {recipe.title}
-                    </p>
-                  </div>
+                  <RecipePhoto
+                    title={recipe.title}
+                    photoPath={recipe.photoPath}
+                    className="aspect-square"
+                    initialsClassName="text-2xl"
+                  />
+                  <p className="truncate px-2 py-2 pr-8 text-sm font-medium group-hover:text-primary">
+                    {recipe.title}
+                  </p>
                 </RecipeLink>
                 <button
                   type="button"
@@ -285,12 +339,22 @@ export function HomeClient({
                     title: r.title,
                   }))}
                 />
-                <Button asChild variant="outline" size="sm">
-                  <a href="/api/export">
-                    <Download className="h-4 w-4" />
-                    <span className="hidden sm:inline">Záloha ZIP</span>
-                    <span className="sm:hidden">Záloha</span>
-                  </a>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    void downloadFromApi(
+                      '/api/export',
+                      'recepty-backup.zip'
+                    ).catch(() => {
+                      toast.error('Zálohu se nepodařilo stáhnout.')
+                    })
+                  }}
+                >
+                  <Download className="h-4 w-4" />
+                  <span className="hidden sm:inline">Záloha ZIP</span>
+                  <span className="sm:hidden">Záloha</span>
                 </Button>
               </>
             )}
@@ -317,24 +381,120 @@ export function HomeClient({
           favoritesOnly={favoritesOnly}
           onFavoritesChange={setFavoritesOnly}
         >
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              className="pl-9"
-              placeholder="Hledat název nebo surovinu…"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-            />
+          <div className="flex gap-2">
+            <div className="relative min-w-0 flex-1">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                className="pl-9"
+                placeholder="Hledat název nebo surovinu…"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+              />
+            </div>
+            <div
+              role="group"
+              aria-label="Zobrazení receptů"
+              className="inline-flex h-10 shrink-0 items-stretch rounded-lg border border-border bg-muted/60 p-0.5"
+            >
+              <button
+                type="button"
+                aria-label="Seznam"
+                aria-pressed={view === 'list'}
+                onClick={() => writeRecipeView('list')}
+                className={cn(
+                  'inline-flex items-center justify-center rounded-md px-2.5 transition',
+                  view === 'list'
+                    ? 'bg-card text-foreground shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground'
+                )}
+              >
+                <LayoutList className="size-4" />
+              </button>
+              <button
+                type="button"
+                aria-label="Dlaždice"
+                aria-pressed={view === 'tiles'}
+                onClick={() => writeRecipeView('tiles')}
+                className={cn(
+                  'inline-flex items-center justify-center rounded-md px-2.5 transition',
+                  view === 'tiles'
+                    ? 'bg-card text-foreground shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground'
+                )}
+              >
+                <LayoutGrid className="size-4" />
+              </button>
+            </div>
           </div>
         </TagFilter>
 
-        <div className="divide-y divide-border rounded-xl border border-border bg-card shadow-sm">
-          {filtered.length === 0 ? (
-            <p className="p-6 text-muted-foreground">
-              Žádné recepty k zobrazení.
-            </p>
-          ) : (
-            filtered.map((recipe) => {
+        {filtered.length === 0 ? (
+          <div className="rounded-xl border border-border bg-card p-6 shadow-sm">
+            <p className="text-muted-foreground">Žádné recepty k zobrazení.</p>
+          </div>
+        ) : view === 'tiles' ? (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {filtered.map((recipe) => {
+              const recipeTags = normalizeTags(recipe)
+              return (
+                <RecipeLink
+                  key={recipe.id}
+                  id={recipe.id}
+                  offline={offline}
+                  className="group block overflow-hidden rounded-xl border border-border bg-card shadow-sm transition-colors hover:bg-muted/50"
+                >
+                  <RecipePhoto
+                    title={recipe.title}
+                    photoPath={recipe.photoPath}
+                    className="aspect-square"
+                    initialsClassName="text-2xl sm:text-3xl"
+                  />
+                  <div className="space-y-1.5 p-2.5 sm:p-3">
+                    <h3 className="flex min-w-0 items-center gap-1.5 text-sm font-medium sm:text-base">
+                      <span className="truncate group-hover:text-primary">
+                        {recipe.title}
+                      </span>
+                      {recipe.isFavorite ? (
+                        <Heart
+                          aria-label="Oblíbené"
+                          className="size-3.5 shrink-0 -translate-y-px fill-favorite text-favorite"
+                        />
+                      ) : null}
+                    </h3>
+                    {recipeTags.length > 0 && (
+                      <div className="flex flex-wrap gap-1">
+                        {recipeTags.slice(0, 3).map((t) => {
+                          const active = selectedTags.includes(t.slug)
+                          return (
+                            <button
+                              key={t.slug}
+                              type="button"
+                              onClick={(e) => {
+                                e.preventDefault()
+                                e.stopPropagation()
+                                toggleTag(t.slug)
+                              }}
+                              className={cn(
+                                'cursor-pointer transition select-none',
+                                active
+                                  ? 'rounded-md border border-primary bg-primary px-2 py-0.5 text-xs font-medium text-primary-foreground'
+                                  : tagChipClass
+                              )}
+                            >
+                              {t.name}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </RecipeLink>
+              )
+            })}
+          </div>
+        ) : (
+          <div className="divide-y divide-border rounded-xl border border-border bg-card shadow-sm">
+            {filtered.map((recipe) => {
               const recipeTags = normalizeTags(recipe)
               return (
                 <RecipeLink
@@ -388,9 +548,9 @@ export function HomeClient({
                   </div>
                 </RecipeLink>
               )
-            })
-          )}
-        </div>
+            })}
+          </div>
+        )}
       </section>
     </div>
   )

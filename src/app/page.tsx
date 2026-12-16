@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { auth } from "@/lib/auth";
 import {
   getRecentVisits,
@@ -6,12 +7,17 @@ import {
   normalizeStoredTagNames,
   pruneUnusedTags,
 } from "@/lib/recipes";
+import { parseRecipeView } from "@/lib/recipe-view";
 import { HomeClient } from "@/components/recipes/home-client";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const session = await auth();
+  const cookieStore = await cookies();
+  const initialView = parseRecipeView(
+    cookieStore.get("recepty-recipe-view")?.value,
+  );
 
   await normalizeStoredTagNames();
   await pruneUnusedTags();
@@ -35,6 +41,7 @@ export default async function HomePage() {
       }))}
       tags={tags}
       recent={recent}
+      initialView={initialView}
       isAdmin={session?.user?.role === "ADMIN"}
       isLoggedIn={Boolean(session?.user)}
     />
