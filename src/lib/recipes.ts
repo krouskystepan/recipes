@@ -90,6 +90,167 @@ export async function listUsedTags() {
     );
 }
 
+export type TagRecipeRef = { id: string; title: string };
+
+export async function listTagsWithRecipes() {
+  const tags = await prisma.tag.findMany({
+    where: { recipes: { some: {} } },
+    include: {
+      recipes: {
+        include: {
+          recipe: { select: { id: true, title: true } },
+        },
+      },
+    },
+  });
+
+  return tags
+    .map((tag) => {
+      const recipes = tag.recipes
+        .map((link) => link.recipe)
+        .sort((a, b) => a.title.localeCompare(b.title, "cs"));
+      return {
+        id: tag.id,
+        name: tag.name,
+        slug: tag.slug,
+        count: recipes.length,
+        recipes,
+      };
+    })
+    .sort(
+      (a, b) => b.count - a.count || a.name.localeCompare(b.name, "cs"),
+    );
+}
+
+export async function listRecipeTitles() {
+  const recipes = await prisma.recipe.findMany({
+    select: { id: true, title: true },
+    orderBy: { title: "asc" },
+  });
+  return recipes.sort((a, b) => a.title.localeCompare(b.title, "cs"));
+}
+
+export class TagConflictError extends Error {
+  constructor(
+    message: string,
+    public readonly conflict: { id: string; name: string },
+  ) {
+    super(message);
+    this.name = "TagConflictError";
+  }
+}
+
+export async function renameTag(id: string, rawName: string) {
+  const name = normalizeTagName(rawName);
+  if (!name) {
+    throw new Error("Název štítku nesmí být prázdný.");
+  }
+
+  const tag = await prisma.tag.findUnique({ where: { id } });
+  if (!tag) {
+    throw new Error("Štítek nenalezen.");
+  }
+
+  const slug = slugify(name) || name;
+  if (tag.name === name && tag.slug === slug) {
+    return tag;
+  }
+
+  const clash = await prisma.tag.findFirst({
+    where: {
+      OR: [{ name }, { slug }],
+      NOT: { id },
+    },
+  });
+  if (clash) {
+    throw new TagConflictError(
+      `Štítek „${clash.name}“ už existuje. Slouč je místo přejmenování.`,
+      { id: clash.id, name: clash.name },
+    );
+  }
+
+  return prisma.tag.update({
+    where: { id },
+    data: { name, slug },
+  });
+}
+
+/**
+ * Merge tags into one. The kept row is the one with the most recipes;
+ * its name becomes all selected names joined with " - " (rename later).
+ */
+export async function mergeTags(tagIds: string[]) {
+  const ids = [...new Set(tagIds.filter(Boolean))];
+  if (ids.length < 2) {
+    throw new Error("Vyber aspoň dva štítky ke sloučení.");
+  }
+
+  const tags = await prisma.tag.findMany({
+    where: { id: { in: ids } },
+    include: { _count: { select: { recipes: true } } },
+  });
+  if (tags.length !== ids.length) {
+    throw new Error("Některý ze štítků neexistuje.");
+  }
+
+  // Preserve caller order for the combined name.
+  const byId = new Map(tags.map((t) => [t.id, t]));
+  const ordered = ids.map((id) => byId.get(id)!);
+  const combinedName = normalizeTagName(
+    ordered.map((t) => t.name).join(" - "),
+  );
+  if (!combinedName) {
+    throw new Error("Název štítku nesmí být prázdný.");
+  }
+
+  const target = [...ordered].sort(
+    (a, b) =>
+      b._count.recipes - a._count.recipes ||
+      a.name.localeCompare(b.name, "cs"),
+  )[0]!;
+  const sources = ordered.filter((t) => t.id !== target.id);
+
+  let slug = slugify(combinedName) || combinedName;
+  const slugClash = await prisma.tag.findFirst({
+    where: { slug, NOT: { id: target.id } },
+  });
+  if (slugClash) {
+    slug = `${slug}-${target.id.slice(-6)}`;
+  }
+
+  await prisma.$transaction(async (tx) => {
+    for (const source of sources) {
+      const links = await tx.recipeTag.findMany({
+        where: { tagId: source.id },
+      });
+      for (const link of links) {
+        await tx.recipeTag.upsert({
+          where: {
+            recipeId_tagId: {
+              recipeId: link.recipeId,
+              tagId: target.id,
+            },
+          },
+          create: { recipeId: link.recipeId, tagId: target.id },
+          update: {},
+        });
+      }
+      await tx.recipeTag.deleteMany({ where: { tagId: source.id } });
+      await tx.tag.delete({ where: { id: source.id } });
+    }
+
+    await tx.tag.update({
+      where: { id: target.id },
+      data: { name: combinedName, slug },
+    });
+  });
+
+  return prisma.tag.findUniqueOrThrow({
+    where: { id: target.id },
+    include: { _count: { select: { recipes: true } } },
+  });
+}
+
 export async function createRecipeFromImport(
   data: RecipeImport,
   userId: string,

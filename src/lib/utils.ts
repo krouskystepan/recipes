@@ -64,6 +64,27 @@ export function normalizeTagName(name: string) {
   return name.trim().toLocaleLowerCase("cs");
 }
 
+/**
+ * Soften ALL-CAPS titles to Czech sentence case.
+ * Leaves mixed/normal casing alone (e.g. "BBQ žebra" stays as typed).
+ */
+export function softenAllCapsTitle(title: string) {
+  const trimmed = title.trim();
+  if (!trimmed) return trimmed;
+
+  const letters = [...trimmed].filter((ch) => /\p{L}/u.test(ch));
+  if (letters.length < 2) return trimmed;
+
+  const allUpper = letters.every(
+    (ch) => ch === ch.toLocaleUpperCase("cs"),
+  );
+  if (!allUpper) return trimmed;
+
+  const lower = trimmed.toLocaleLowerCase("cs");
+  const first = lower[0]!;
+  return first.toLocaleUpperCase("cs") + lower.slice(1);
+}
+
 export function slugify(text: string) {
   return text
     .normalize("NFD")

@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import {
   Check,
+  ChevronDown,
+  ChevronUp,
   ClipboardPaste,
   Copy,
   ImagePlus,
@@ -25,7 +27,7 @@ import {
   recipeImportArraySchema,
   type RecipeImport
 } from '@/lib/recipe-schema'
-import { cn } from '@/lib/utils'
+import { cn, softenAllCapsTitle } from '@/lib/utils'
 
 export type RecipeFormIngredient = {
   amount: string
@@ -55,7 +57,7 @@ const emptyForm = (): RecipeFormValues => ({
 
 function importToForm(data: RecipeImport): RecipeFormValues {
   return {
-    title: data.title,
+    title: softenAllCapsTitle(data.title),
     basePortions: String(data.basePortions ?? 1),
     portionLabel: data.portionLabel || 'porcí',
     notes: data.notes || '',
@@ -80,6 +82,58 @@ type Props = {
   initial?: RecipeFormValues
   initialPhotoUrl?: string | null
   existingTags?: string[]
+}
+
+function ReorderControls({
+  index,
+  count,
+  onMove,
+  upLabel,
+  downLabel,
+  className
+}: {
+  index: number
+  count: number
+  onMove: (from: number, to: number) => void
+  upLabel: string
+  downLabel: string
+  className?: string
+}) {
+  return (
+    <div
+      className={cn(
+        'inline-flex shrink-0 flex-col items-center leading-none',
+        className
+      )}
+    >
+      <button
+        type="button"
+        aria-label={upLabel}
+        disabled={index === 0}
+        onClick={() => onMove(index, index - 1)}
+        className={cn(
+          'inline-flex size-5 items-center justify-center rounded-sm text-muted-foreground transition',
+          'hover:bg-primary/10 hover:text-primary',
+          'disabled:pointer-events-none disabled:opacity-30'
+        )}
+      >
+        <ChevronUp className="size-3.5" strokeWidth={2.25} />
+      </button>
+      <button
+        type="button"
+        aria-label={downLabel}
+        disabled={index >= count - 1}
+        onClick={() => onMove(index, index + 1)}
+        className={cn(
+          '-mt-0.5 inline-flex size-5 items-center justify-center rounded-sm text-muted-foreground transition',
+          'hover:bg-primary/10 hover:text-primary',
+          'disabled:pointer-events-none disabled:opacity-30'
+        )}
+      >
+        <ChevronDown className="size-3.5" strokeWidth={2.25} />
+      </button>
+    </div>
+  )
 }
 
 export function RecipeForm({
@@ -111,6 +165,14 @@ export function RecipeForm({
     if (!photoFile || !photoPreviewUrl) return
     return () => URL.revokeObjectURL(photoPreviewUrl)
   }, [photoFile, photoPreviewUrl])
+
+  function moveItem<T>(list: T[], from: number, to: number): T[] {
+    if (to < 0 || to >= list.length) return list
+    const next = [...list]
+    const [item] = next.splice(from, 1)
+    next.splice(to, 0, item!)
+    return next
+  }
 
   function clearPhoto() {
     setPhotoFile(null)
@@ -158,7 +220,7 @@ export function RecipeForm({
     setSaving(true)
     try {
       const payload = {
-        title: form.title.trim(),
+        title: softenAllCapsTitle(form.title),
         basePortions: Number(form.basePortions) || 1,
         portionLabel: form.portionLabel.trim() || 'porcí',
         notes: form.notes,
@@ -345,6 +407,12 @@ export function RecipeForm({
                 required
                 value={form.title}
                 onChange={(e) => setForm({ ...form, title: e.target.value })}
+                onBlur={() =>
+                  setForm((prev) => ({
+                    ...prev,
+                    title: softenAllCapsTitle(prev.title)
+                  }))
+                }
               />
             </div>
             <div className="space-y-2">
@@ -406,8 +474,20 @@ export function RecipeForm({
             {form.ingredients.map((ing, idx) => (
               <div
                 key={idx}
-                className="grid grid-cols-[5rem_5rem_1fr_auto] gap-2"
+                className="grid grid-cols-[auto_5rem_5rem_1fr_auto] items-center gap-2"
               >
+                <ReorderControls
+                  index={idx}
+                  count={form.ingredients.length}
+                  upLabel="Posunout surovinu nahoru"
+                  downLabel="Posunout surovinu dolů"
+                  onMove={(from, to) =>
+                    setForm({
+                      ...form,
+                      ingredients: moveItem(form.ingredients, from, to)
+                    })
+                  }
+                />
                 <Input
                   placeholder="množ."
                   value={ing.amount}
@@ -467,10 +547,24 @@ export function RecipeForm({
               </Button>
             </div>
             {form.steps.map((step, idx) => (
-              <div key={idx} className="flex gap-2">
-                <span className="mt-2 w-6 text-sm text-muted-foreground">
-                  {idx + 1}.
-                </span>
+              <div key={idx} className="flex items-start gap-2">
+                <div className="flex h-10 shrink-0 items-center gap-1.5">
+                  <ReorderControls
+                    index={idx}
+                    count={form.steps.length}
+                    upLabel="Posunout krok nahoru"
+                    downLabel="Posunout krok dolů"
+                    onMove={(from, to) =>
+                      setForm({
+                        ...form,
+                        steps: moveItem(form.steps, from, to)
+                      })
+                    }
+                  />
+                  <span className="w-5 text-sm tabular-nums text-muted-foreground">
+                    {idx + 1}.
+                  </span>
+                </div>
                 <Textarea
                   value={step}
                   onChange={(e) => {
@@ -484,6 +578,7 @@ export function RecipeForm({
                   type="button"
                   variant="ghost"
                   size="icon"
+                  className="mt-0 shrink-0"
                   onClick={() =>
                     setForm({
                       ...form,

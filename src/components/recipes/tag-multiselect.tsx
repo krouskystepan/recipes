@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { cn, normalizeTagName, tagChipClass } from "@/lib/utils";
 
 function normalize(name: string) {
@@ -21,7 +21,7 @@ export function TagMultiselect({
   value,
   onChange,
   id,
-  placeholder = "Napiš nový a Enter…",
+  placeholder = "Hledej existující štítek…",
 }: {
   options: string[];
   value: string[];
@@ -49,7 +49,24 @@ export function TagMultiselect({
     return list.sort((a, b) => keyOf(a).localeCompare(keyOf(b)));
   }, [options, value]);
 
-  const suggestions = catalog.filter((name) => !selectedKeys.has(keyOf(name)));
+  const draftLabel = normalize(draft);
+  const draftKey = keyOf(draftLabel);
+  const draftQuery = draftKey;
+
+  const available = catalog.filter((name) => !selectedKeys.has(keyOf(name)));
+
+  const filtered = useMemo(() => {
+    if (!draftQuery) return available;
+    return available.filter((name) => keyOf(name).includes(draftQuery));
+  }, [available, draftQuery]);
+
+  const exactExisting = draftKey
+    ? catalog.find((c) => keyOf(c) === draftKey)
+    : undefined;
+  const canCreate =
+    Boolean(draftLabel) &&
+    !selectedKeys.has(draftKey) &&
+    !exactExisting;
 
   function addTag(raw: string) {
     const label = normalize(raw);
@@ -67,6 +84,23 @@ export function TagMultiselect({
   function removeTag(name: string) {
     const key = keyOf(name);
     onChange(value.filter((t) => keyOf(t) !== key));
+  }
+
+  function commitFromInput() {
+    if (!draftLabel) return;
+    if (exactExisting && !selectedKeys.has(draftKey)) {
+      addTag(exactExisting);
+      return;
+    }
+    // Prefer an existing tag that matches the typed filter.
+    if (filtered.length > 0) {
+      addTag(filtered[0]!);
+      return;
+    }
+    // Only create a brand-new tag when nothing existing matches.
+    if (canCreate) {
+      addTag(draftLabel);
+    }
   }
 
   return (
@@ -103,21 +137,21 @@ export function TagMultiselect({
           onKeyDown={(e) => {
             if (e.key === "Enter" || e.key === ",") {
               e.preventDefault();
-              addTag(draft.replace(/,/g, ""));
+              commitFromInput();
             }
             if (e.key === "Backspace" && !draft && value.length > 0) {
               removeTag(value[value.length - 1]!);
             }
           }}
-          placeholder={value.length ? placeholder : "Vyber níže nebo napiš nový…"}
+          placeholder={value.length ? placeholder : "Vyber níže nebo hledej…"}
           className="min-w-32 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground md:text-sm"
           autoComplete="off"
         />
       </div>
 
-      {suggestions.length > 0 ? (
+      {filtered.length > 0 || canCreate ? (
         <div className="flex flex-wrap gap-2">
-          {suggestions.map((name) => (
+          {filtered.map((name) => (
             <button
               key={keyOf(name)}
               type="button"
@@ -130,6 +164,20 @@ export function TagMultiselect({
               {name}
             </button>
           ))}
+          {canCreate ? (
+            <button
+              type="button"
+              onClick={() => addTag(draftLabel)}
+              className={cn(
+                "inline-flex shrink-0 items-center gap-1 font-medium transition",
+                "border border-dashed border-border bg-card px-2 py-0.5 text-xs text-foreground",
+                "rounded-md hover:bg-muted/80",
+              )}
+            >
+              <Plus className="size-3" />
+              Vytvořit „{draftLabel}“
+            </button>
+          ) : null}
         </div>
       ) : null}
     </div>
