@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import {
   Check,
+  ChevronDown,
+  ChevronUp,
   ClipboardPaste,
   Copy,
   ImagePlus,
@@ -111,6 +113,14 @@ export function RecipeForm({
     if (!photoFile || !photoPreviewUrl) return
     return () => URL.revokeObjectURL(photoPreviewUrl)
   }, [photoFile, photoPreviewUrl])
+
+  function moveItem<T>(list: T[], from: number, to: number): T[] {
+    if (to < 0 || to >= list.length) return list
+    const next = [...list]
+    const [item] = next.splice(from, 1)
+    next.splice(to, 0, item!)
+    return next
+  }
 
   function clearPhoto() {
     setPhotoFile(null)
@@ -406,8 +416,42 @@ export function RecipeForm({
             {form.ingredients.map((ing, idx) => (
               <div
                 key={idx}
-                className="grid grid-cols-[5rem_5rem_1fr_auto] gap-2"
+                className="grid grid-cols-[auto_5rem_5rem_1fr_auto] gap-2"
               >
+                <div className="flex flex-col justify-center gap-0.5">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-7"
+                    aria-label="Posunout surovinu nahoru"
+                    disabled={idx === 0}
+                    onClick={() =>
+                      setForm({
+                        ...form,
+                        ingredients: moveItem(form.ingredients, idx, idx - 1)
+                      })
+                    }
+                  >
+                    <ChevronUp className="size-4" />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-7"
+                    aria-label="Posunout surovinu dolů"
+                    disabled={idx >= form.ingredients.length - 1}
+                    onClick={() =>
+                      setForm({
+                        ...form,
+                        ingredients: moveItem(form.ingredients, idx, idx + 1)
+                      })
+                    }
+                  >
+                    <ChevronDown className="size-4" />
+                  </Button>
+                </div>
                 <Input
                   placeholder="množ."
                   value={ing.amount}
@@ -468,7 +512,41 @@ export function RecipeForm({
             </div>
             {form.steps.map((step, idx) => (
               <div key={idx} className="flex gap-2">
-                <span className="mt-2 w-6 text-sm text-muted-foreground">
+                <div className="flex flex-col justify-center gap-0.5">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-7"
+                    aria-label="Posunout krok nahoru"
+                    disabled={idx === 0}
+                    onClick={() =>
+                      setForm({
+                        ...form,
+                        steps: moveItem(form.steps, idx, idx - 1)
+                      })
+                    }
+                  >
+                    <ChevronUp className="size-4" />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-7"
+                    aria-label="Posunout krok dolů"
+                    disabled={idx >= form.steps.length - 1}
+                    onClick={() =>
+                      setForm({
+                        ...form,
+                        steps: moveItem(form.steps, idx, idx + 1)
+                      })
+                    }
+                  >
+                    <ChevronDown className="size-4" />
+                  </Button>
+                </div>
+                <span className="mt-2 w-6 shrink-0 text-sm text-muted-foreground">
                   {idx + 1}.
                 </span>
                 <Textarea
