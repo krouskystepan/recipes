@@ -128,6 +128,7 @@ export function buildChatGptPrompt(existingTags: string[] = []) {
 Pravidla:
 - title = jen název jídla; VYNECH jména lidí a dedications (např. „Perníky od Václava“ → „Perníky“, „Bábovka od babičky Anny“ → „Bábovka“)
 - notes a steps: taky bez osobních jmen / „od XY“, pokud to není nutné pro recept
+- notes = jen praktické tipy (teplota, pečení, tipy k přípravě). Styl: neutrální čeština („Je potřeba…“, „Doporučuje se…“, „Peče se při…“). NIKDY 1. osoba („já“, „jsem zapomněla“, „peču“). NIKDY nepíš, že něco v receptu/postupu chybí nebo „není uvedeno“ — chybějící údaje do notes nedávej
 - amount je číslo nebo null (když množství chybí, např. „špetka“, „vanilkový cukr“)
 - unit je např. g, kg, ml, l, ks, lžíce, lžička, hrnek, nebo null
 - basePortions = základní počet porcí/kusů z receptu (když nevíš, dej 1)
