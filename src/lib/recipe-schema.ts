@@ -100,8 +100,9 @@ export function buildChatGptPrompt(existingTags: string[] = []) {
   const tags = existingTags.map((t) => t.trim()).filter(Boolean);
   const tagsBlock =
     tags.length > 0
-      ? `- tags = pole obecných štítků POUZE z tohoto seznamu (stejný pravopis): ${tags.map((t) => `„${t}“`).join(", ")}
-- Nový štítek NIKDY nevymýšlej; když se nic nehodí, vrať prázdné pole`
+      ? `- tags = pole nejobecnějších štítků POUZE z tohoto katalogu (stejný pravopis): ${tags.map((t) => `„${t}“`).join(", ")}
+- Vyber jen štítky, které recept opravdu vystihují; když se nic nehodí, vrať prázdné pole
+- Nový štítek NIKDY nevymýšlej a nic mimo katalog do tags nedávej`
       : `- tags = prázdné pole (obecné štítky spravuje jen admin)`;
 
   const exampleTags =
@@ -133,6 +134,7 @@ Pravidla:
 - basePortions = základní počet porcí/kusů z receptu (když nevíš, dej 1)
 - portionLabel = „ks“, „porcí“ apod.
 - steps = postupy jako pole řetězců
+- Do JSON nedávej složky, názvy složek, folderIds ani jiná pole mimo schéma. Složky se přiřazují ručně v aplikaci
 ${tagsBlock}
 
 Tady je recept:
