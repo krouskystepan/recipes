@@ -47,6 +47,7 @@ model Recipe {
   tags          RecipeTag[]
   favorites     Favorite[]
   visits        RecipeVisit[]
+  folders       FolderRecipe[]
 }
 
 model Ingredient {
@@ -102,4 +103,23 @@ model RecipeVisit {
   recipe    Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
 
   @@id([userId, recipeId])
+}
+
+model Folder {
+  id        String         @id @default(cuid())
+  name      String         @unique
+  icon      String         @default("folder")
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  recipes   FolderRecipe[]
+}
+
+model FolderRecipe {
+  folderId  String
+  recipeId  String
+  createdAt DateTime @default(now())
+  folder    Folder   @relation(fields: [folderId], references: [id], onDelete: Cascade)
+  recipe    Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+
+  @@id([folderId, recipeId])
 }

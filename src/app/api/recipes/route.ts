@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { recipeImportSchema } from "@/lib/recipe-schema";
 import { createRecipeFromImport, listRecipes } from "@/lib/recipes";
+import { setRecipeFolders } from "@/lib/folders";
 
 export async function GET(req: Request) {
   const session = await auth();
@@ -43,5 +44,18 @@ export async function POST(req: Request) {
   }
 
   const recipe = await createRecipeFromImport(parsed.data, session.user.id);
+
+  const folderIds = Array.isArray(body.folderIds)
+    ? body.folderIds.filter((id: unknown): id is string => typeof id === "string")
+    : [];
+  if (folderIds.length > 0) {
+    try {
+      await setRecipeFolders(recipe.id, folderIds);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Složky se nepodařilo uložit";
+      return NextResponse.json({ id: recipe.id, warning: message });
+    }
+  }
+
   return NextResponse.json({ id: recipe.id });
 }

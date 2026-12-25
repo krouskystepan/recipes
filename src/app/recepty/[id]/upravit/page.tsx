@@ -1,7 +1,8 @@
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { listUsedTags, recipeInclude } from "@/lib/recipes";
+import { listCatalogTags, recipeInclude } from "@/lib/recipes";
+import { listFoldersForRecipe } from "@/lib/folders";
 import { RecipeForm } from "@/components/recipes/recipe-form";
 
 type Props = { params: Promise<{ id: string }> };
@@ -17,7 +18,10 @@ export default async function EditRecipePage({ params }: Props) {
   });
   if (!recipe) notFound();
 
-  const allTags = await listUsedTags();
+  const [allTags, folders] = await Promise.all([
+    listCatalogTags(),
+    listFoldersForRecipe(recipe.id),
+  ]);
 
   return (
     <div className="space-y-4">
@@ -29,12 +33,18 @@ export default async function EditRecipePage({ params }: Props) {
         recipeId={recipe.id}
         initialPhotoUrl={recipe.photoPath}
         existingTags={allTags.map((t) => t.name)}
+        folders={folders.map((folder) => ({
+          id: folder.id,
+          name: folder.name,
+          icon: folder.icon,
+        }))}
         initial={{
           title: recipe.title,
           basePortions: String(recipe.basePortions),
           portionLabel: recipe.portionLabel,
           notes: recipe.notes,
           tags: recipe.tags.map((t) => t.tag.name),
+          folderIds: folders.filter((folder) => folder.contains).map((folder) => folder.id),
           ingredients: recipe.ingredients.map((i) => ({
             amount: i.amount == null ? "" : String(i.amount),
             unit: i.unit || "",

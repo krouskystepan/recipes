@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PortionControls } from "@/components/recipes/portion-controls";
 import { FavoriteButton } from "@/components/recipes/favorite-button";
+import { RecipeFolders } from "@/components/folders/recipe-folders";
 import { DeleteRecipeButton } from "@/components/recipes/delete-recipe-button";
 import { RecipePhoto } from "@/components/recipes/recipe-photo";
 import { downloadFromApi } from "@/lib/download";
@@ -251,6 +252,7 @@ export function RecipeDetail({
             ))}
           </div>
         )}
+        {!readOnly && isLoggedIn ? <RecipeFolders recipeId={recipe.id} /> : null}
       </div>
 
       <div className="recipe-print-body space-y-6">

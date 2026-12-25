@@ -61,6 +61,10 @@ export function formatRecipeCount(count: number) {
   return `${count} ${pluralizeCs(count, "recept", "recepty", "receptů")}`;
 }
 
+export function formatFolderCount(count: number) {
+  return `${count} ${pluralizeCs(count, "složka", "složky", "složek")}`;
+}
+
 function normalizePortionKey(label: string) {
   return label
     .trim()

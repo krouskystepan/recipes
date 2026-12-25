@@ -100,10 +100,9 @@ export function buildChatGptPrompt(existingTags: string[] = []) {
   const tags = existingTags.map((t) => t.trim()).filter(Boolean);
   const tagsBlock =
     tags.length > 0
-      ? `- tags = pole krátkých českých štítků
-- PŘEDNOSTNĚ použij štítky z tohoto seznamu (stejný pravopis): ${tags.map((t) => `„${t}“`).join(", ")}
-- Nový štítek přidej JEN když se žádný stávající nehodí; drž stejný styl (krátké, česky, množné/obecné názvy)`
-      : `- tags = krátké české štítky (např. pečivo, dezerty, rychlé)`;
+      ? `- tags = pole obecných štítků POUZE z tohoto seznamu (stejný pravopis): ${tags.map((t) => `„${t}“`).join(", ")}
+- Nový štítek NIKDY nevymýšlej; když se nic nehodí, vrať prázdné pole`
+      : `- tags = prázdné pole (obecné štítky spravuje jen admin)`;
 
   const exampleTags =
     tags.length > 0

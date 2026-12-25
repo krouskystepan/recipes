@@ -109,6 +109,11 @@ export function canDeleteRecipes(role: string | undefined | null) {
   return role === "ADMIN" || role === "EDITOR";
 }
 
+/** Delete folders: same as recipes, ADMIN or EDITOR. */
+export function canDeleteFolders(role: string | undefined | null) {
+  return canDeleteRecipes(role);
+}
+
 /** Backups (import/export): ADMIN only. */
 export function canManageBackups(role: string | undefined | null) {
   return role === "ADMIN";
@@ -116,5 +121,10 @@ export function canManageBackups(role: string | undefined | null) {
 
 /** User management: ADMIN only. */
 export function canManageUsers(role: string | undefined | null) {
+  return role === "ADMIN";
+}
+
+/** General tag catalog: ADMIN only. */
+export function canManageTags(role: string | undefined | null) {
   return role === "ADMIN";
 }

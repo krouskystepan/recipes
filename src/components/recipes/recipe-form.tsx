@@ -20,7 +20,11 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { TagMultiselect } from '@/components/recipes/tag-multiselect'
+import { TagPicker } from '@/components/recipes/tag-picker'
+import {
+  FolderPicker,
+  type FolderOption
+} from '@/components/folders/folder-picker'
 import {
   buildChatGptPrompt,
   parsePastedJson,
@@ -41,6 +45,7 @@ export type RecipeFormValues = {
   portionLabel: string
   notes: string
   tags: string[]
+  folderIds: string[]
   ingredients: RecipeFormIngredient[]
   steps: string[]
 }
@@ -51,17 +56,27 @@ const emptyForm = (): RecipeFormValues => ({
   portionLabel: 'porcí',
   notes: '',
   tags: [],
+  folderIds: [],
   ingredients: [{ amount: '', unit: '', name: '' }],
   steps: ['']
 })
 
-function importToForm(data: RecipeImport): RecipeFormValues {
+function importToForm(
+  data: RecipeImport,
+  existingTags: string[]
+): RecipeFormValues {
+  const allowed = new Set(
+    existingTags.map((tag) => tag.trim().toLocaleLowerCase('cs'))
+  )
   return {
     title: softenAllCapsTitle(data.title),
     basePortions: String(data.basePortions ?? 1),
     portionLabel: data.portionLabel || 'porcí',
     notes: data.notes || '',
-    tags: data.tags || [],
+    tags: (data.tags || []).filter((tag) =>
+      allowed.has(tag.trim().toLocaleLowerCase('cs'))
+    ),
+    folderIds: [],
     ingredients:
       data.ingredients.length > 0
         ? data.ingredients.map((i) => ({
@@ -82,6 +97,7 @@ type Props = {
   initial?: RecipeFormValues
   initialPhotoUrl?: string | null
   existingTags?: string[]
+  folders?: FolderOption[]
 }
 
 function ReorderControls({
@@ -141,7 +157,8 @@ export function RecipeForm({
   recipeId,
   initial,
   initialPhotoUrl,
-  existingTags = []
+  existingTags = [],
+  folders = []
 }: Props) {
   const router = useRouter()
   const [form, setForm] = useState<RecipeFormValues>(initial ?? emptyForm())
@@ -199,7 +216,10 @@ export function RecipeForm({
         return
       }
       const data = Array.isArray(result.data) ? result.data[0] : result.data
-      setForm(importToForm(data))
+      setForm({
+        ...importToForm(data, existingTags),
+        folderIds: form.folderIds
+      })
       setJsonPaste('')
       setPromptCopied(false)
       setEntryMode('manual')
@@ -225,6 +245,7 @@ export function RecipeForm({
         portionLabel: form.portionLabel.trim() || 'porcí',
         notes: form.notes,
         tags: form.tags.map((t) => t.trim()).filter(Boolean),
+        folderIds: form.folderIds ?? [],
         ingredients: form.ingredients
           .filter((i) => i.name.trim())
           .map((i) => ({
@@ -441,12 +462,22 @@ export function RecipeForm({
               />
             </div>
             <div className="space-y-2 sm:col-span-2">
-              <Label htmlFor="tags">Štítky</Label>
-              <TagMultiselect
-                id="tags"
+              <Label>Štítky</Label>
+              <p className="text-xs text-muted-foreground">
+                Obecné štítky vybereš z katalogu. Nové může přidat jen admin.
+              </p>
+              <TagPicker
                 options={existingTags}
                 value={form.tags}
                 onChange={(tags) => setForm({ ...form, tags })}
+              />
+            </div>
+            <div className="space-y-2 sm:col-span-2">
+              <Label>Složky</Label>
+              <FolderPicker
+                folders={folders}
+                value={form.folderIds ?? []}
+                onChange={(folderIds) => setForm({ ...form, folderIds })}
               />
             </div>
           </div>

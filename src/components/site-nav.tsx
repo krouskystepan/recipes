@@ -39,13 +39,18 @@ export function SiteNav({ userName, isAdmin, signOutAction }: Props) {
     <div ref={rootRef} className="flex items-center gap-1 sm:gap-2">
       {/* Desktop / tablet links */}
       <nav className="hidden items-center gap-1 text-sm md:flex md:gap-2">
-        <Link href="/stitky" className={linkClass}>
-          Štítky
+        <Link href="/slozky" className={linkClass}>
+          Složky
         </Link>
         {isAdmin && (
-          <Link href="/admin/uzivatele" className={linkClass}>
-            Uživatelé
-          </Link>
+          <>
+            <Link href="/stitky" className={linkClass}>
+              Štítky
+            </Link>
+            <Link href="/admin/uzivatele" className={linkClass}>
+              Uživatelé
+            </Link>
+          </>
         )}
         <Link href="/ucet" className={linkClass}>
           {userName}
@@ -78,20 +83,29 @@ export function SiteNav({ userName, isAdmin, signOutAction }: Props) {
         <div className="absolute top-full left-1/2 z-50 w-screen -translate-x-1/2 border-b border-border bg-card px-4 py-3 shadow-md md:hidden">
           <div className="mx-auto flex max-w-5xl flex-col gap-1 text-sm">
             <Link
-              href="/stitky"
+              href="/slozky"
               className={linkClass}
               onClick={() => setOpen(false)}
             >
-              Štítky
+              Složky
             </Link>
             {isAdmin && (
-              <Link
-                href="/admin/uzivatele"
-                className={linkClass}
-                onClick={() => setOpen(false)}
-              >
-                Uživatelé
-              </Link>
+              <>
+                <Link
+                  href="/stitky"
+                  className={linkClass}
+                  onClick={() => setOpen(false)}
+                >
+                  Štítky
+                </Link>
+                <Link
+                  href="/admin/uzivatele"
+                  className={linkClass}
+                  onClick={() => setOpen(false)}
+                >
+                  Uživatelé
+                </Link>
+              </>
             )}
             <Link
               href="/ucet"

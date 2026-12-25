@@ -64,16 +64,20 @@ function requiresAuth(req: NextRequest) {
     return false;
   }
 
-  // Public pages: home, recipe detail, offline shell
+  // Public pages: home, recipe detail, offline shell, shared folders
   if (pathname === "/") return false;
   if (pathname === "/recepty/offline") return false;
   if (/^\/recepty\/(?!novy$)[^/]+$/.test(pathname)) return false;
+  if (pathname === "/slozky") return false;
+  if (/^\/slozky\/[^/]+$/.test(pathname)) return false;
 
   // Public read APIs
   if (method === "GET" || method === "HEAD") {
     if (pathname.startsWith("/api/uploads/")) return false;
     if (pathname === "/api/recipes") return false;
     if (/^\/api\/recipes\/[^/]+$/.test(pathname)) return false;
+    if (pathname === "/api/folders") return false;
+    if (/^\/api\/folders\/[^/]+$/.test(pathname)) return false;
   }
 
   return true;

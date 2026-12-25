@@ -2,11 +2,11 @@ import { cookies } from "next/headers";
 import { auth } from "@/lib/auth";
 import {
   getRecentVisits,
+  listCatalogTags,
   listRecipes,
-  listUsedTags,
   normalizeStoredTagNames,
-  pruneUnusedTags,
 } from "@/lib/recipes";
+import { listFolders } from "@/lib/folders";
 import { parseRecipeSort } from "@/lib/recipe-sort";
 import { parseRecipeView } from "@/lib/recipe-view";
 import { HomeClient } from "@/components/recipes/home-client";
@@ -24,13 +24,13 @@ export default async function HomePage() {
   );
 
   await normalizeStoredTagNames();
-  await pruneUnusedTags();
 
   const userId = session?.user?.id;
-  const [recipes, tags, recent] = await Promise.all([
+  const [recipes, tags, recent, folders] = await Promise.all([
     listRecipes({ userId }),
-    listUsedTags(),
+    listCatalogTags(),
     userId ? getRecentVisits(userId, 3) : Promise.resolve([]),
+    listFolders(),
   ]);
 
   return (
@@ -45,6 +45,7 @@ export default async function HomePage() {
         ingredientNames: r.ingredients.map((i) => i.name),
       }))}
       tags={tags}
+      folders={folders}
       recent={recent}
       initialView={initialView}
       initialSort={initialSort}

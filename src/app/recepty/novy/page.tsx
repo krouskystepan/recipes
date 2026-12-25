@@ -1,13 +1,17 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
-import { listUsedTags } from "@/lib/recipes";
+import { listCatalogTags } from "@/lib/recipes";
+import { listFolders } from "@/lib/folders";
 import { RecipeForm } from "@/components/recipes/recipe-form";
 
 export default async function NewRecipePage() {
   const session = await auth();
   if (!session?.user) redirect("/login");
 
-  const tags = await listUsedTags();
+  const [tags, folders] = await Promise.all([
+    listCatalogTags(),
+    listFolders(),
+  ]);
 
   return (
     <div className="space-y-4">
@@ -18,6 +22,11 @@ export default async function NewRecipePage() {
       <RecipeForm
         mode="create"
         existingTags={tags.map((t) => t.name)}
+        folders={folders.map((folder) => ({
+          id: folder.id,
+          name: folder.name,
+          icon: folder.icon,
+        }))}
       />
     </div>
   );

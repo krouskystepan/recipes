@@ -5,8 +5,10 @@ Webová aplikace na recepty (čeština). Next.js + SQLite + Auth.js, běží na 
 ## Funkce
 
 - Veřejné prohlížení receptů; přidávání/úpravy po přihlášení (účty zakládá admin)
-- Recepty s porcemi (¼–4×), jednotkami, štítky, oblíbenými, naposledy otevřenými
-- Hledání podle názvu i surovin
+- Recepty s porcemi (¼–4×), jednotkami, obecnými štítky, složkami, oblíbenými, naposledy otevřenými
+- Obecné štítky spravuje jen admin; uživatelé je přiřazují, nové nezakládají
+- Společné složky s ikonou: kdokoli přihlášený je vytvoří i upraví, všichni je vidí; mazat může editor nebo admin. Na hlavní stránce jen náhled několika složek.
+- Hledání podle názvu, surovin i složek
 - Tisk receptu
 - Import JSON (ChatGPT prompt v UI) a export/záloha ZIP (recepty + fotky); admin může importovat celou zálohu (párování podle id, u starých záloh doplnění id)
 - Volitelná fotka (max 10 MB → WebP)

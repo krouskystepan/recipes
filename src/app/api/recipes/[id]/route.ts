@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 import { auth, canDeleteRecipes } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { recipeImportSchema } from "@/lib/recipe-schema";
-import { pruneUnusedTags, recipeInclude, recordVisit } from "@/lib/recipes";
-import { normalizeTagName, slugify } from "@/lib/utils";
+import { recipeInclude, recordVisit, resolveExistingTags } from "@/lib/recipes";
+import { setRecipeFolders } from "@/lib/folders";
 import { deleteRecipePhoto } from "@/lib/photos";
 
 type Params = { params: Promise<{ id: string }> };
@@ -72,18 +72,7 @@ export async function PUT(req: Request, { params }: Params) {
     await deleteRecipePhoto(existing.photoPath);
   }
 
-  const tagRecords = [];
-  for (const name of data.tags ?? []) {
-    const normalized = normalizeTagName(name);
-    if (!normalized) continue;
-    const slug = slugify(normalized) || normalized;
-    const tag = await prisma.tag.upsert({
-      where: { slug },
-      create: { name: normalized, slug },
-      update: { name: normalized },
-    });
-    tagRecords.push(tag);
-  }
+  const tagRecords = await resolveExistingTags(data.tags ?? []);
 
   await prisma.$transaction([
     prisma.ingredient.deleteMany({ where: { recipeId: id } }),
@@ -119,7 +108,18 @@ export async function PUT(req: Request, { params }: Params) {
     }),
   ]);
 
-  await pruneUnusedTags();
+  if (Array.isArray(body.folderIds)) {
+    const folderIds = body.folderIds.filter(
+      (value: unknown): value is string => typeof value === "string",
+    );
+    try {
+      await setRecipeFolders(id, folderIds);
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "Složky se nepodařilo uložit";
+      return NextResponse.json({ id, warning: message });
+    }
+  }
 
   return NextResponse.json({ id });
 }
@@ -141,6 +141,5 @@ export async function DELETE(_req: Request, { params }: Params) {
 
   await deleteRecipePhoto(recipe.photoPath);
   await prisma.recipe.delete({ where: { id } });
-  await pruneUnusedTags();
   return NextResponse.json({ ok: true });
 }

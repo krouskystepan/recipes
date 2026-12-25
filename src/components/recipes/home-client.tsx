@@ -11,7 +11,8 @@ import {
   LayoutList,
   LayoutGrid,
   ArrowDownAZ,
-  Clock
+  Clock,
+  FolderPlus
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Input } from '@/components/ui/input'
@@ -19,6 +20,8 @@ import { Button } from '@/components/ui/button'
 import { BackupImportButton } from '@/components/recipes/backup-import-button'
 import { RecipePhoto } from '@/components/recipes/recipe-photo'
 import { TagFilter } from '@/components/recipes/tag-filter'
+import { FolderRow } from '@/components/folders/folder-row'
+import type { FolderSummary } from '@/lib/folder-types'
 import { downloadFromApi } from '@/lib/download'
 import {
   RECIPE_SORT_EVENT,
@@ -36,7 +39,12 @@ import {
   writeRecipeView,
   type RecipeView
 } from '@/lib/recipe-view'
-import { cn, formatRecipeCount, tagChipClass } from '@/lib/utils'
+import {
+  cn,
+  formatFolderCount,
+  formatRecipeCount,
+  tagChipClass
+} from '@/lib/utils'
 import { cacheRecipeList, getCachedRecipeList } from '@/lib/offline-db'
 
 function subscribeRecipeView(onStoreChange: () => void) {
@@ -147,6 +155,7 @@ function RecipeLink({
 export function HomeClient({
   initialRecipes,
   tags,
+  folders = [],
   recent,
   initialView = 'list',
   initialSort = 'updated',
@@ -155,6 +164,7 @@ export function HomeClient({
 }: {
   initialRecipes: RecipeItem[]
   tags: Tag[]
+  folders?: FolderSummary[]
   recent: Recent[]
   initialView?: RecipeView
   initialSort?: RecipeSort
@@ -297,11 +307,26 @@ export function HomeClient({
       list.sort((a, b) => {
         const ta = a.updatedAt ? Date.parse(a.updatedAt) : 0
         const tb = b.updatedAt ? Date.parse(b.updatedAt) : 0
-        return tb - ta || a.title.localeCompare(b.title, 'cs', { sensitivity: 'base' })
+        return (
+          tb - ta ||
+          a.title.localeCompare(b.title, 'cs', { sensitivity: 'base' })
+        )
       })
     }
     return list
   }, [matchesSearchAndFavorites, selectedTags, sort])
+
+  const visibleFolders = useMemo(() => {
+    const needle = q.trim().toLocaleLowerCase('cs')
+    if (needle) {
+      return folders.filter((folder) =>
+        folder.name.toLocaleLowerCase('cs').includes(needle)
+      )
+    }
+    return [...folders]
+      .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
+      .slice(0, 3)
+  }, [folders, q])
 
   const tagsWithCounts = useMemo(() => {
     return tags
@@ -369,6 +394,53 @@ export function HomeClient({
         </section>
       )}
 
+      {folders.length > 0 || isLoggedIn ? (
+        <section className="space-y-3">
+          <div className="flex items-end justify-between gap-3">
+            <div>
+              <h2 className="font-display text-lg text-foreground">Složky</h2>
+              <p className="text-sm text-muted-foreground">
+                {q.trim()
+                  ? formatFolderCount(visibleFolders.length)
+                  : 'Společné složky s recepty'}
+              </p>
+            </div>
+            <Button asChild variant="outline" size="sm">
+              <Link href="/slozky">
+                <FolderPlus className="size-4" />
+                {isLoggedIn ? 'Spravovat' : 'Zobrazit'}
+              </Link>
+            </Button>
+          </div>
+          {visibleFolders.length === 0 ? (
+            <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
+              <p className="text-sm text-muted-foreground">
+                {folders.length === 0
+                  ? isLoggedIn
+                    ? 'Zatím tu nejsou složky. Vytvoř první a přidej do ní recepty.'
+                    : 'Zatím tu nejsou žádné složky.'
+                  : 'Žádná složka neodpovídá hledání.'}
+              </p>
+              {folders.length === 0 && isLoggedIn ? (
+                <Button asChild size="sm" className="mt-3">
+                  <Link href="/slozky">Nová složka</Link>
+                </Button>
+              ) : null}
+            </div>
+          ) : (
+            <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+              {visibleFolders.map((folder, index) => (
+                <FolderRow
+                  key={folder.id}
+                  folder={folder}
+                  className={index > 0 ? 'border-t border-border' : undefined}
+                />
+              ))}
+            </div>
+          )}
+        </section>
+      ) : null}
+
       <section className="space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
@@ -383,7 +455,7 @@ export function HomeClient({
                 <BackupImportButton
                   existingRecipes={recipes.map((r) => ({
                     id: r.id,
-                    title: r.title,
+                    title: r.title
                   }))}
                 />
                 <Button
@@ -508,7 +580,11 @@ export function HomeClient({
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               className="pl-9"
-              placeholder="Hledat název nebo surovinu…"
+              placeholder={
+                isLoggedIn
+                  ? 'Hledat recept, surovinu nebo složku…'
+                  : 'Hledat název nebo surovinu…'
+              }
               value={q}
               onChange={(e) => setQ(e.target.value)}
             />
@@ -533,7 +609,7 @@ export function HomeClient({
                   <RecipePhoto
                     title={recipe.title}
                     photoPath={recipe.photoPath}
-                    className="aspect-[16/10] min-[480px]:aspect-square"
+                    className="aspect-16/10 min-[480px]:aspect-square"
                     initialsClassName="text-2xl sm:text-3xl"
                   />
                   <div className="space-y-1.5 p-3">

@@ -29,6 +29,12 @@ export async function SiteHeader() {
           />
         ) : (
           <div className="flex items-center gap-2">
+            <Link
+              href="/slozky"
+              className="rounded-md px-2.5 py-2 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground"
+            >
+              Složky
+            </Link>
             <ThemeToggle />
             <Button asChild variant="outline" size="sm">
               <Link href="/login">Přihlásit se</Link>

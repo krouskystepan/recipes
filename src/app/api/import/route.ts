@@ -161,6 +161,7 @@ async function runImport(
         resolved.id,
         { ...recipeData, title: item.title },
         userId,
+        { createMissingTags: true },
       );
       if (!recipe) continue;
       recipeId = recipe.id;
@@ -181,9 +182,12 @@ async function runImport(
       try {
         recipe = await createRecipeFromImport(recipeData, userId, {
           id: createId,
+          createMissingTags: true,
         });
       } catch {
-        recipe = await createRecipeFromImport(recipeData, userId);
+        recipe = await createRecipeFromImport(recipeData, userId, {
+          createMissingTags: true,
+        });
       }
 
       recipeId = recipe.id;
