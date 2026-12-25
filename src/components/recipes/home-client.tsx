@@ -90,6 +90,7 @@ type RecipeItem = {
   isFavorite?: boolean
   tags: Array<{ tag: Tag } | Tag>
   ingredientNames?: string[]
+  folderNames?: string[]
 }
 
 type Recent = {
@@ -229,7 +230,8 @@ export function HomeClient({
         updatedAt: r.updatedAt,
         tags: normalizeTags(r),
         isFavorite: r.isFavorite,
-        ingredientNames: r.ingredientNames ?? []
+        ingredientNames: r.ingredientNames ?? [],
+        folderNames: r.folderNames ?? []
       }))
     ).catch(() => {})
     // Warm SW cache for the offline recipe shell (must include ?id= so we don't
@@ -252,7 +254,8 @@ export function HomeClient({
           updatedAt: c.updatedAt,
           isFavorite: c.isFavorite,
           tags: c.tags,
-          ingredientNames: c.ingredientNames
+          ingredientNames: c.ingredientNames,
+          folderNames: c.folderNames
         }))
       )
     })
@@ -278,14 +281,17 @@ export function HomeClient({
   }
 
   const matchesSearchAndFavorites = useMemo(() => {
-    const needle = q.trim().toLowerCase()
+    const needle = q.trim().toLocaleLowerCase('cs')
     return recipes.filter((r) => {
       if (needle) {
-        const inTitle = r.title.toLowerCase().includes(needle)
+        const inTitle = r.title.toLocaleLowerCase('cs').includes(needle)
         const inIngredients = (r.ingredientNames ?? []).some((name) =>
-          name.toLowerCase().includes(needle)
+          name.toLocaleLowerCase('cs').includes(needle)
         )
-        if (!inTitle && !inIngredients) return false
+        const inFolders = (r.folderNames ?? []).some((name) =>
+          name.toLocaleLowerCase('cs').includes(needle)
+        )
+        if (!inTitle && !inIngredients && !inFolders) return false
       }
       if (favoritesOnly && !r.isFavorite) return false
       return true
@@ -580,11 +586,7 @@ export function HomeClient({
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               className="pl-9"
-              placeholder={
-                isLoggedIn
-                  ? 'Hledat recept, surovinu nebo složku…'
-                  : 'Hledat název nebo surovinu…'
-              }
+              placeholder="Hledat recept, surovinu nebo složku…"
               value={q}
               onChange={(e) => setQ(e.target.value)}
             />

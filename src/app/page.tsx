@@ -35,14 +35,15 @@ export default async function HomePage() {
 
   return (
     <HomeClient
-      initialRecipes={recipes.map((r) => ({
-        id: r.id,
-        title: r.title,
-        photoPath: r.photoPath,
-        updatedAt: r.updatedAt.toISOString(),
-        isFavorite: r.isFavorite,
-        tags: r.tags.map((t) => t.tag),
-        ingredientNames: r.ingredients.map((i) => i.name),
+      initialRecipes={recipes.map((recipe) => ({
+        id: recipe.id,
+        title: recipe.title,
+        photoPath: recipe.photoPath,
+        updatedAt: recipe.updatedAt.toISOString(),
+        isFavorite: recipe.isFavorite,
+        tags: recipe.tags.map((recipeTag) => recipeTag.tag),
+        ingredientNames: recipe.ingredients.map((ingredient) => ingredient.name),
+        folderNames: recipe.folders.map((link) => link.folder.name),
       }))}
       tags={tags}
       folders={folders}

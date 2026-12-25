@@ -46,6 +46,15 @@ async function readToken(req: NextRequest) {
   }
 }
 
+function isProtectedPage(pathname: string) {
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) return true;
+  if (pathname === "/stitky" || pathname.startsWith("/stitky/")) return true;
+  if (pathname === "/ucet" || pathname.startsWith("/ucet/")) return true;
+  if (pathname === "/recepty/novy") return true;
+  if (/^\/recepty\/[^/]+\/upravit\/?$/.test(pathname)) return true;
+  return false;
+}
+
 /** Public browse; login required for create/edit/admin/account/write APIs. */
 function requiresAuth(req: NextRequest) {
   const { pathname } = req.nextUrl;
@@ -80,7 +89,8 @@ function requiresAuth(req: NextRequest) {
     if (/^\/api\/folders\/[^/]+$/.test(pathname)) return false;
   }
 
-  return true;
+  if (pathname.startsWith("/api/")) return true;
+  return isProtectedPage(pathname);
 }
 
 export async function proxy(req: NextRequest) {

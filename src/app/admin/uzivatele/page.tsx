@@ -17,7 +17,7 @@ export default async function AdminUsersPage() {
         Jen admin může přidávat a spravovat účty. Aktivita se aktualizuje při
         přihlášení a během používání aplikace.
       </p>
-      <UsersAdmin initial={users} />
+      <UsersAdmin initial={users} currentUserId={session.user.id} />
     </div>
   );
 }

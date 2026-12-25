@@ -275,6 +275,10 @@ export function RecipeForm({
         throw new Error(data.error || 'Uložení selhalo')
       }
 
+      if (typeof data.warning === 'string' && data.warning) {
+        toast.warning(data.warning)
+      }
+
       const id = data.id as string
 
       if (photoFile) {

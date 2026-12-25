@@ -1,22 +1,33 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { RecipeDetail } from "@/components/recipes/recipe-detail";
 import { Button } from "@/components/ui/button";
 
+function subscribeToLocation() {
+  return () => {};
+}
+
+function readRecipeIdFromUrl() {
+  return new URLSearchParams(window.location.search).get("id")?.trim() || "";
+}
+
+function readRecipeIdOnServer() {
+  return null;
+}
+
 /**
- * Reads `id` from the real browser URL after mount.
+ * Reads `id` from the real browser URL.
  * Needed because the service worker may serve a cached shell for `/recepty/offline`
  * (ignoreSearch) whose RSC payload has no query — useSearchParams would stay empty.
  */
 export default function OfflineRecipePage() {
-  const [id, setId] = useState<string | null>(null);
-
-  useEffect(() => {
-    const fromUrl = new URLSearchParams(window.location.search).get("id")?.trim();
-    setId(fromUrl || "");
-  }, []);
+  const id = useSyncExternalStore(
+    subscribeToLocation,
+    readRecipeIdFromUrl,
+    readRecipeIdOnServer,
+  );
 
   if (id === null) {
     return <p className="text-muted-foreground">Načítám…</p>;

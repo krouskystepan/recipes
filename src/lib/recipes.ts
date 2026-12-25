@@ -308,12 +308,36 @@ export function recipeToExport(recipe: RecipeFull) {
   };
 }
 
+export const recipeListInclude = {
+  tags: { include: { tag: true } },
+  ingredients: {
+    select: { name: true, amount: true, unit: true, scalable: true },
+    orderBy: { sortOrder: "asc" as const },
+  },
+  favorites: { select: { userId: true } },
+  createdBy: { select: { name: true } },
+  folders: {
+    include: {
+      folder: { select: { name: true } },
+    },
+  },
+} satisfies Prisma.RecipeInclude;
+
+export type RecipeListRow = Omit<
+  Prisma.RecipeGetPayload<{
+    include: typeof recipeListInclude;
+  }>,
+  "favorites"
+> & {
+  isFavorite: boolean;
+};
+
 export async function listRecipes(opts: {
   q?: string;
   tagSlugs?: string[];
   favoritesOnly?: boolean;
   userId?: string;
-}) {
+}): Promise<RecipeListRow[]> {
   const where: Prisma.RecipeWhereInput = {};
 
   if (opts.q?.trim()) {
@@ -322,6 +346,7 @@ export async function listRecipes(opts: {
       { title: { contains: q } },
       { ingredients: { some: { name: { contains: q } } } },
       { notes: { contains: q } },
+      { folders: { some: { folder: { name: { contains: q } } } } },
     ];
   }
 
@@ -338,29 +363,26 @@ export async function listRecipes(opts: {
   const recipes = await prisma.recipe.findMany({
     where,
     include: {
-      tags: { include: { tag: true } },
-      ingredients: {
-        select: { name: true, amount: true, unit: true, scalable: true },
-        orderBy: { sortOrder: "asc" },
-      },
+      ...recipeListInclude,
       favorites: opts.userId
         ? {
             where: { userId: opts.userId },
             select: { userId: true },
           }
         : false,
-      createdBy: { select: { name: true } },
     },
     orderBy: { updatedAt: "desc" },
   });
 
-  return recipes.map((r) => ({
-    ...r,
-    isFavorite: opts.userId
-      ? Array.isArray(r.favorites) && r.favorites.length > 0
-      : false,
-    favorites: undefined,
-  }));
+  return recipes.map((recipe) => {
+    const { favorites, ...rest } = recipe;
+    return {
+      ...rest,
+      isFavorite: opts.userId
+        ? Array.isArray(favorites) && favorites.length > 0
+        : false,
+    };
+  });
 }
 
 export async function getRecentVisits(userId: string, limit = 3) {

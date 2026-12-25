@@ -13,7 +13,7 @@ import {
   recipeImportArraySchema,
   type RecipeImport,
 } from "@/lib/recipe-schema";
-import { cn } from "@/lib/utils";
+import { cn, formatRecipeCount } from "@/lib/utils";
 
 type ImportMode = "create" | "upsert";
 
@@ -228,7 +228,7 @@ export function BackupImportButton({ existingRecipes = [] }: Props) {
           `Hotovo: ${updated} upraveno, ${created} přidáno${photoPart}.${idPart}`,
         );
       } else {
-        toast.success(`Přidáno ${created} receptů${photoPart}.${idPart}`);
+        toast.success(`Přidáno ${formatRecipeCount(created)}${photoPart}.${idPart}`);
       }
       close();
       router.refresh();

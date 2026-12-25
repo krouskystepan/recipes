@@ -13,6 +13,7 @@ type CachedListItem = {
   tags: Array<{ name: string; slug: string }>;
   isFavorite?: boolean;
   ingredientNames?: string[];
+  folderNames?: string[];
   cachedAt: number;
 };
 
@@ -50,6 +51,7 @@ export async function cacheRecipeList(
     tags: Array<{ name: string; slug: string }>;
     isFavorite?: boolean;
     ingredientNames?: string[];
+    folderNames?: string[];
   }>,
 ) {
   const db = await getDb();

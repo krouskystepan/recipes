@@ -83,6 +83,37 @@ export async function PATCH(req: Request, { params }: Params) {
     );
   }
 
+  if (id === session.user.id && data.role && data.role !== session.user.role) {
+    return NextResponse.json(
+      { error: "Nemůžeš změnit vlastní roli." },
+      { status: 400 },
+    );
+  }
+
+  const existing = await prisma.user.findUnique({
+    where: { id },
+    select: { id: true, role: true, active: true },
+  });
+  if (!existing) {
+    return NextResponse.json({ error: "Uživatel nenalezen." }, { status: 404 });
+  }
+
+  const losingAdmin =
+    existing.role === "ADMIN" &&
+    existing.active &&
+    ((data.role && data.role !== "ADMIN") || data.active === false);
+  if (losingAdmin) {
+    const adminCount = await prisma.user.count({
+      where: { role: "ADMIN", active: true },
+    });
+    if (adminCount <= 1) {
+      return NextResponse.json(
+        { error: "Musí zůstat aspoň jeden aktivní admin." },
+        { status: 400 },
+      );
+    }
+  }
+
   try {
     const user = await prisma.user.update({
       where: { id },
@@ -111,10 +142,22 @@ export async function DELETE(_req: Request, { params }: Params) {
 
   const existing = await prisma.user.findUnique({
     where: { id },
-    select: { id: true },
+    select: { id: true, role: true, active: true },
   });
   if (!existing) {
     return NextResponse.json({ error: "Uživatel nenalezen." }, { status: 404 });
+  }
+
+  if (existing.role === "ADMIN" && existing.active) {
+    const adminCount = await prisma.user.count({
+      where: { role: "ADMIN", active: true },
+    });
+    if (adminCount <= 1) {
+      return NextResponse.json(
+        { error: "Musí zůstat aspoň jeden aktivní admin." },
+        { status: 400 },
+      );
+    }
   }
 
   // Recipes require a creator/updater — hand them to the admin doing the delete.

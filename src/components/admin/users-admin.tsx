@@ -8,7 +8,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import type { AdminUserDto } from "@/lib/admin-users";
-import { cn, formatCzechDate, formatRelativeCs } from "@/lib/utils";
+import {
+  cn,
+  formatCzechDate,
+  formatRecipeCount,
+  formatRelativeCs,
+  pluralizeCs,
+} from "@/lib/utils";
 
 type Role = "USER" | "EDITOR" | "ADMIN";
 type UserRow = AdminUserDto;
@@ -47,7 +53,13 @@ function generatePassword(length = 12) {
   );
 }
 
-export function UsersAdmin({ initial }: { initial: UserRow[] }) {
+export function UsersAdmin({
+  initial,
+  currentUserId,
+}: {
+  initial: UserRow[];
+  currentUserId: string;
+}) {
   const [users, setUsers] = useState(initial);
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
@@ -313,7 +325,13 @@ export function UsersAdmin({ initial }: { initial: UserRow[] }) {
                       onChange={(next) => setEditRole(parseRole(next))}
                       options={[...ROLE_OPTIONS]}
                       className="max-w-xs"
+                      disabled={u.id === currentUserId}
                     />
+                    {u.id === currentUserId ? (
+                      <p className="text-xs text-muted-foreground">
+                        Vlastní roli změnit nemůžeš.
+                      </p>
+                    ) : null}
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <Button
@@ -408,8 +426,21 @@ export function UsersAdmin({ initial }: { initial: UserRow[] }) {
                           Aktivita:{" "}
                         </dt>
                         <dd className="inline text-foreground/90">
-                          {u.recipesCreated} receptů · {u.favoritesCount}{" "}
-                          oblíbených · {u.visitsCount} návštěv
+                          {formatRecipeCount(u.recipesCreated)} ·{" "}
+                          {u.favoritesCount}{" "}
+                          {pluralizeCs(
+                            u.favoritesCount,
+                            "oblíbený",
+                            "oblíbené",
+                            "oblíbených",
+                          )}{" "}
+                          · {u.visitsCount}{" "}
+                          {pluralizeCs(
+                            u.visitsCount,
+                            "návštěva",
+                            "návštěvy",
+                            "návštěv",
+                          )}
                         </dd>
                       </div>
                     </dl>
@@ -424,16 +455,18 @@ export function UsersAdmin({ initial }: { initial: UserRow[] }) {
                       <Pencil className="size-3.5" />
                       Upravit
                     </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() =>
-                        void patchUser(u.id, { active: !u.active })
-                      }
-                    >
-                      {u.active ? "Deaktivovat" : "Aktivovat"}
-                    </Button>
+                    {u.id === currentUserId ? null : (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          void patchUser(u.id, { active: !u.active })
+                        }
+                      >
+                        {u.active ? "Deaktivovat" : "Aktivovat"}
+                      </Button>
+                    )}
                     <Button
                       type="button"
                       size="sm"
@@ -451,16 +484,18 @@ export function UsersAdmin({ initial }: { initial: UserRow[] }) {
                     >
                       Reset hesla
                     </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                      onClick={() => void removeUser(u)}
-                    >
-                      <Trash2 className="size-3.5" />
-                      Smazat
-                    </Button>
+                    {u.id === currentUserId ? null : (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                        onClick={() => void removeUser(u)}
+                      >
+                        <Trash2 className="size-3.5" />
+                        Smazat
+                      </Button>
+                    )}
                   </div>
                 </div>
               )}
